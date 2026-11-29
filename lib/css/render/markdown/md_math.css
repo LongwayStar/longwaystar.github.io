@@ -1,0 +1,99 @@
+/* ============================================================
+   LaTeX 公式排版（lib/css/render/markdown/md_math.css）
+   配合 md_math.js 输出的 .md-math / .mm-* 结构。
+   颜色全部继承正文（currentColor），亮/暗主题都不用另写一套。
+   ============================================================ */
+
+.md-math {
+    font-family: "Times New Roman", "Cambria Math", "STIX Two Math", "Latin Modern Math", serif;
+    font-size: 1.04em;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+/* 块级公式：独占一行、水平居中，过长时横向滚动而不是撑破卡片 */
+.md-math-display {
+    display: block;
+    margin: 0.7em 0;
+    padding: 0.15em 0;
+    text-align: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+}
+
+.md-math .mm-var     { font-style: italic; }
+.md-math .mm-rm      { font-style: normal; }
+.md-math .mm-bf      { font-weight: 700; }
+.md-math .mm-it      { font-style: italic; }
+.md-math .mm-num     { font-style: normal; }
+.md-math .mm-op      { padding: 0 0.12em; }
+.md-math .mm-paren   { padding: 0 0.04em; }
+.md-math .mm-punct   { padding-right: 0.1em; }
+.md-math .mm-sym     { font-style: normal; }
+.md-math .mm-func    { font-style: normal; padding-right: 0.15em; }
+.md-math .mm-text    { font-style: normal; }
+.md-math .mm-cmd     { font-style: normal; color: var(--text-secondary, currentColor); }
+
+/* 分数 */
+.md-math .mm-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.18em;
+    line-height: 1.15;
+}
+.md-math .mm-frac-num { padding: 0 0.18em; border-bottom: 1px solid currentColor; }
+.md-math .mm-frac-den { padding: 0 0.18em; }
+
+/* 上下标 */
+.md-math .mm-sup { font-size: 0.7em; vertical-align: 0.55em; line-height: 0; }
+.md-math .mm-sub { font-size: 0.7em; vertical-align: -0.28em; line-height: 0; }
+
+/* 根号 */
+.md-math .mm-sqrt { display: inline-flex; align-items: stretch; }
+.md-math .mm-sqrt-sign { font-size: 1.15em; line-height: 1.1; }
+.md-math .mm-sqrt-body {
+    border-top: 1px solid currentColor;
+    padding: 0 0.15em 0 0.05em;
+    margin-top: 0.08em;
+}
+
+/* 修饰 */
+.md-math .mm-bar { text-decoration: overline; }
+.md-math .mm-underline { text-decoration: underline; }
+
+.md-math .mm-vec,
+.md-math .mm-hat,
+.md-math .mm-tilde {
+    position: relative;
+    display: inline-block;
+    padding-top: 0.42em;
+}
+.md-math .mm-vec::before,
+.md-math .mm-hat::before,
+.md-math .mm-tilde::before {
+    position: absolute;
+    left: 50%;
+    top: -0.22em;
+    transform: translateX(-50%);
+    font-size: 0.66em;
+    line-height: 1;
+    font-style: normal;
+}
+.md-math .mm-vec::before   { content: "→"; }
+.md-math .mm-hat::before   { content: "^"; }
+.md-math .mm-tilde::before { content: "~"; }
+
+/* 间距 */
+.md-math .mm-space-thin { display: inline-block; width: 0.17em; }
+.md-math .mm-space-wide { display: inline-block; width: 1em; }
+.md-math .mm-space-2x   { width: 2em; }
+
+/* 窄屏：块级公式允许横向滚动，正文不出现横向滚动条 */
+@media (max-width: 640px) {
+    .md-math { font-size: 0.98em; }
+    .md-math-display { margin: 0.6em 0; }
+}

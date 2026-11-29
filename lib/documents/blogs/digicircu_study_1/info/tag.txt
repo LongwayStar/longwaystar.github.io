@@ -1,0 +1,5 @@
+数字电路初学习
+记录利用logisim进行的数字电路初学习
+LongwayStar
+#数字电路笔记
+digicircu_study_1

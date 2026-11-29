@@ -5,7 +5,7 @@
 | 最后更新 | 2026-11-21 |
 | 仓库 | https://github.com/LongwayStar/longwaystar.github.io |
 | 部署 | GitHub Pages，`main` 分支根目录，域名 `longwaystar.github.io` |
-| 代码规模 | `index.html` 1002 行 · `lib/js/blog.js` 1556 行 · `markdown.js` 1297 行 · `highlight.js` 815 行 · `html.js` 465 行 · `history.js` 435 行 · 五份 CSS 共 3273 行 |
+| 代码规模 | `index.html` 1004 行 · `lib/js/` 共 5409 行（`site/` 两个模块 + `render/markdown/` 四件套 + `render/html/`）· `lib/css/` 六份共 3572 行 |
 
 **本文覆盖面**：目录结构 → 页面架构与路由 → 八个功能模块的实现方式（主题 / 侧边栏 / 背景 / 历史与致谢 / 博客核心 / 维护脚本 / 子站点 / 404 页）→ 状态与缓存键 → 改动入口速查表 → 本地预览 → 验证方法 → 附录（新增文章的完整步骤、一句话总览）。
 
@@ -35,17 +35,23 @@ longwaystar.github.io/
 ├─ README.txt                  ← 简介与当前版本号（已同步至 RELEASE1.2.4）
 ├─ lib/                        ← 资源库
 │  ├─ css/
-│  │  ├─ generalstyle.css      ← 全局：主题变量、布局、侧边栏、卡片、页脚、背景图层、响应式
-│  │  ├─ blog.css              ← 博客专属：列表/卡片/筛选/分页/阅读视图/浮动按钮与导航
-│  │  ├─ codestyle.css         ← 代码高亮配色：只管 .md-code 里 token 的颜色（布局仍在 blog.css）
-│  │  ├─ html.css              ← 卡片内 HTML 的基础排版（.lg-html，配合 lib/js/html.js）
-│  │  └─ history.css           ← 历史版本页：RELEASE/BETA 卡片、版本日志视图
+│  │  ├─ general/generalstyle.css   ← 全局：主题变量、布局、侧边栏、卡片、页脚、背景图层、响应式
+│  │  ├─ site/blog.css              ← 博客专属：列表/卡片/筛选/分页/阅读视图/浮动按钮与导航
+│  │  ├─ site/history.css           ← 历史版本页：RELEASE/BETA 卡片、版本日志视图
+│  │  └─ render/
+│  │     ├─ markdown/md_codestyle.css ← 代码高亮配色：只管 .md-code 里 token 的颜色
+│  │     ├─ markdown/md_math.css      ← LaTeX 公式排版（.md-math / .md-math-display）
+│  │     └─ html/html.css             ← 卡片内 HTML 的基础排版（.lg-html，配合 render/html/html.js）
 │  ├─ js/
-│  │  ├─ markdown.js           ← Markdown 渲染器（CommonMark 0.31 + GFM，内置 HTML 白名单清洗）
-│  │  ├─ highlight.js          ← 代码高亮器（C / Python / 汇编 / Shell，可扩展）
-│  │  ├─ html.js               ← 卡片内 HTML 片段的安全渲染器（白名单清洗 + 挂载 + autoMount）
-│  │  ├─ blog.js               ← 博客模块：数据/缓存/列表/阅读视图/导航（渲染器已拆走，只剩薄壳）
-│  │  └─ history.js            ← 历史版本模块：清单加载、卡片、版本日志视图、代码复制
+│  │  ├─ render/markdown/
+│  │  │  ├─ md_main.js              ← Markdown 本体（CommonMark 0.31；扩展注册 API `use()`；HTML 白名单清洗）
+│  │  │  ├─ md_GFM.js               ← GFM 扩展（表格 / 删除线 / 任务列表 / 裸链接 / tagfilter）
+│  │  │  ├─ md_math.js              ← LaTeX 公式扩展（`$…$` 行内、`$$…$$` 块级）
+│  │  │  └─ md_highlight.js         ← 代码高亮器（C / Python / 汇编 / Shell，可扩展）
+│  │  ├─ render/html/html.js        ← 卡片内 HTML 片段的安全渲染器（白名单清洗 + 挂载 + autoMount）
+│  │  └─ site/
+│  │     ├─ blog.js                 ← 博客模块：数据/缓存/列表/阅读视图/导航（渲染器已拆走，只剩薄壳）
+│  │     └─ history.js              ← 历史版本模块：清单加载、卡片、版本日志视图、代码复制
 │  ├─ icons/                   ← 图标：成对提供 light / dark 两版，按主题自动切换
 │  │  ├─ title.ico                          ← 站点 favicon
 │  │  ├─ lablesbar_light|dark.png           ← 侧边栏汉堡图标
@@ -205,7 +211,7 @@ longwaystar.github.io/
 
 ### 4.4 历史版本 / 致谢名单
 
-历史版本页是独立模块（`lib/js/history.js` + `lib/css/history.css`，与 `blog.js` 无耦合，只复用 Markdown 渲染器与代码高亮）；致谢名单仍是 `index.html` 里的轻量逻辑。两者都遵循「**缓存优先 + 静默更新**」：先读 `localStorage` 立即渲染，再 `fetch(url, { cache: 'no-store' })` 拉最新内容，成功后写缓存并重渲染（失败时无缓存才报错）。
+历史版本页是独立模块（`lib/js/site/history.js` + `lib/css/site/history.css`，与 `blog.js` 无耦合，只复用 Markdown 渲染器与代码高亮）；致谢名单仍是 `index.html` 里的轻量逻辑。两者都遵循「**缓存优先 + 静默更新**」：先读 `localStorage` 立即渲染，再 `fetch(url, { cache: 'no-store' })` 拉最新内容，成功后写缓存并重渲染（失败时无缓存才报错）。
 
 **历史版本页结构**
 
@@ -237,7 +243,7 @@ lib/documents/archive/historylist/
 
 - **编码约定（实测确认）**：`blogs/list.txt` 带 UTF-8 BOM（由 `update_info.bat` 写出，`blog.js` 用 `trim()` 顺带吃掉 BOM）；`tag.txt`、`passage.md`、`info/cover.txt`、`archive/historylist/**/list.txt`、`archive/historylist/**/content.md`、`致谢名单.txt` **都不带 BOM**。手工编辑这些文件时请保持 UTF-8 无 BOM，否则 `tag.txt` 第 1 行的标题会带上不可见字符。（`cover.txt` 的解析对 BOM 宽容——`pickCoverLink()` 会 `trim()` 每一行，BOM 会被当作空白吃掉。）
 
-### 4.5 博客模块 `lib/js/blog.js`（项目核心）
+### 4.5 博客模块 `lib/js/site/blog.js`（项目核心）
 
 #### 数据契约
 
@@ -326,7 +332,7 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 
 #### 页面布局（宽屏两列 / 手机单列）
 
-- 所有标签共用 `lib/css/generalstyle.css` 的 `.container`：`max-width: 75vw`。外层 `.main` 已经限死了可用宽度，所以 `75vw` 大于可用宽度时会自动退化成 100%；`≤640px` 再补一条 `max-width: none`，手机端就是满宽。
+- 所有标签共用 `lib/css/general/generalstyle.css` 的 `.container`：`max-width: 75vw`。外层 `.main` 已经限死了可用宽度，所以 `75vw` 大于可用宽度时会自动退化成 100%；`≤640px` 再补一条 `max-width: none`，手机端就是满宽。
 - 博客标签的 DOM：`section#tab-blog` 依次是 `header.blog-header`（标题卡，**横跨整宽**）、`#blogLayout.blog-layout`（CSS Grid 两列：左列 `#blogBrowse` 内容卡，右列 `aside#blogFilterPanel`，固定 220px、`position: sticky; top: 1.2rem`）、`#blogPager`（分页器，在布局之外、内容区下方）。标题卡与内容卡同宽同左缘，列表卡与标题卡左右缘都对齐；75% 的宽占比把右列也算在内。
 - 右列卡片的顶线：`≤820px` 变成单列时才有意义的是"筛选卡落到列表下方"；桌面态筛选卡**与左侧内容卡 `#blogBrowse` 顶边齐平**（同一个 grid 行、`align-items: start`，不需要任何 margin 补偿）——它比标题卡低一截，不会高过标题卡。停靠后的文章导航同理：与内容卡（阅读卡）同顶。
 - 阅读视图里筛选卡会被 `display: none`，脚本同时给 `#blogLayout` 加 `is-reading` 类：默认收成单列（不让右侧空着 220px）；但**宽度够（`≥1024px`）时右列不空着，而是把文章导航 `#readNav` 停靠进去**，与阅读卡同顶（详见 §4.5「阅读视图」的文章导航条目）。
@@ -362,7 +368,7 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 - **文章导航浮层**（`#readNav`，默认放在按钮组内部，`right:0` + `bottom:100%` 所以是**朝左上展开**）：
   - **宽屏常驻（停靠）**：进入阅读视图且视口 `≥1024px` 时，`placeReadNav()` 会把整个 `#readNav` **物理挪进 `#blogLayout` 当右列卡片**（`grid-column: 2; grid-row: 1`），样式由 `@media (min-width: 1024px) .blog-layout.is-reading > .read-nav` 接管：`position: sticky; top: 1.2rem`、`width: 100%`、常显（`opacity/visibility` 直接置为可见、过渡关掉）、`max-height: min(62vh, 26rem)`；因为与阅读卡在同一个 grid 行、`align-items: start`，**顶边天然与内容卡齐平**（没有额外 margin）。同时隐藏右上角的「收起导航」按钮、隐藏右下角「展开导航」按钮（`#fabNav`），也**不走 3 秒自动收起**、滚动页面不会把它收掉——它现在是右列的常驻卡片。
   - **窄屏回按钮**：视口变窄到 `<1024px`，或退出阅读视图时，`placeReadNav()` 把导航挪回 `#readFab`，恢复成原来的「展开导航」按钮 + 浮层（带收起按钮、滚动/3 秒自动收起）。
-  - 阈值写了两处，**必须成对改**：CSS 的 `@media (min-width: 1024px)`（`blog.css`）与脚本的 `READ_NAV_DOCK_QUERY = '(min-width: 1024px)'`（`blog.js`）。脚本还用 `matchMedia(…)` 的 `change` 监听跨阈值时立刻换宿主，窗口 `resize` 也直接重算（不走 rAF），所以拖窗口时导航会即时落位，不会停在错的一半。
+  - 阈值写了两处，**必须成对改**：CSS 的 `@media (min-width: 1024px)`（`lib/css/site/blog.css`）与脚本的 `READ_NAV_DOCK_QUERY = '(min-width: 1024px)'`（`lib/js/site/blog.js`）。脚本还用 `matchMedia(…)` 的 `change` 监听跨阈值时立刻换宿主，窗口 `resize` 也直接重算（不走 rAF），所以拖窗口时导航会即时落位，不会停在错的一半。
   - 取舍：`1024px` 停靠时左列只剩约 463px 正文宽（一行约 29 个汉字），`1023px` 回浮层反而有 706px。想更早/更晚停靠就改上面那两处阈值（建议一起改到同一个值）。
   - `buildReadNav()` 在每次 `openArticle()` 后按正文里的 **h1 / h2 / h3** 建目录树——标题本身没有 id，这里统一补上 `read-heading-N`，目录项用 `data-target` 指过去；三级用 `.lvl-1/2/3` 区分字号与颜色，层级缩进由嵌套容器 `.read-nav-children` 负责（左侧还有一条竖线画层级）；**一个标题都没有时显示「暂无标题」**。
   - **可折叠**：某个标题下面有子标题时，`buildReadNav()` 会给它补一个折叠按钮（`.read-nav-toggle`，图标是 `foldmenu_*`（右箭头）；展开时顺时针转 90° 朝下、折叠时朝右），点击只切换子容器上的 `.collapsed`（`display:none`，**不重建 DOM**），不会触发跳转；折叠状态下点标题本身仍能正常跳转。默认全部展开。
@@ -375,18 +381,33 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
   - **动画**：浮层显隐**不用 `hidden` 属性**（那是 `display:none`，做不了过渡），改用 `.open` 类 + opacity/transform/visibility 过渡（收起时 `visibility` 延迟到过渡结束再切换，保证淡出能播完）；`.read-fab-extra` 收起时会连 `max-height` 一起动画，所以「返回/回到顶部」出现或消失时，导航按钮不会突然跳位。
   - **目录条的"腰斩"问题**（标题多、需要滚动时，滚出边界的那条只露出上半截字）：三处一起解决 —— ① `.read-nav-item` 加 `flex-shrink: 0`，防止 flex 列把条目压扁；② 滚动区 `.read-nav-list` 底部加渐隐 `mask-image`，越界的那条**淡出**而不是被硬切；③ `scroll-snap-type: y proximity` + 条目的 `scroll-snap-align: start`，停下时对齐到条目边界，再配一点 `padding-bottom` 留余量。
 
-#### Markdown 渲染器（`lib/js/markdown.js` + `lib/js/highlight.js` + `lib/css/codestyle.css`）
+#### Markdown 渲染器（`lib/js/render/markdown/` + `lib/css/render/markdown/`）
 
-**分层**：解析、高亮、配色各管一摊，`lib/js/blog.js` 里只剩下两个薄壳函数：
+**分层**：本体、扩展、高亮、配色各管一摊，`lib/js/site/blog.js` 里只剩薄壳函数：
 
 | 文件 | 职责 |
 |---|---|
-| `lib/js/markdown.js` | CommonMark 0.31 + GFM 的解析与渲染；内置原始 HTML 白名单清洗；对外 `LongwayMarkdown.render(md, opts)` / `renderInline(text, opts)` |
-| `lib/js/highlight.js` | 代码高亮：把源码切成 `<span class="tok-*">`；对外 `LongwayHighlight.highlight(code, lang)` / `canonical(lang)` |
-| `lib/css/codestyle.css` | 只管 token 颜色（VS Code Light+ / Dark+ 两套 `--code-*` 变量），代码块布局仍在 `blog.css` |
-| `lib/js/blog.js` | `renderMarkdown()`：注入"文章文件夹"与 URL 安全校验，其余全交给上面三个文件（旧的卡片专用渲染器已删除，404 卡片直接调 `LongwayMarkdown.render()`） |
+| `lib/js/render/markdown/md_main.js` | CommonMark 0.31 本体：块树 + 定界符栈；扩展注册 `use(ext)`；内置原始 HTML 白名单清洗；对外 `LongwayMarkdown.render(md, opts)` / `renderInline(text, opts)` / `use(ext)` |
+| `lib/js/render/markdown/md_GFM.js` | GFM 扩展：表格、删除线、任务列表、裸链接、tagfilter（加载时自注册） |
+| `lib/js/render/markdown/md_math.js` | LaTeX 公式扩展：`$…$` 行内、`$$…$$` 块级（加载时自注册） |
+| `lib/js/render/markdown/md_highlight.js` | 代码高亮：把源码切成 `<span class="tok-*">`；对外 `LongwayHighlight.highlight(code, lang)` / `canonical(lang)` |
+| `lib/css/render/markdown/md_codestyle.css` | 只管 token 颜色（VS Code Light+ / Dark+ 两套 `--code-*` 变量），代码块布局仍在 `lib/css/site/blog.css` |
+| `lib/css/render/markdown/md_math.css` | 公式排版：数学字体、分式、根号、上下标、行内/块级间距 |
+| `lib/js/site/blog.js` | `renderMarkdown()`：注入"文章文件夹"与 URL 安全校验，其余全交给上面几个文件（卡片专用渲染器已删除，404 卡片直接调 `LongwayMarkdown.render()`） |
 
-> 加载顺序不能乱：`index.html` 先引 `markdown.js`、`highlight.js`，最后才是 `blog.js`。渲染器找不到高亮器时会自动退回纯转义（能看、能复制，只是没颜色），所以少引一个文件不会白屏。
+> 加载顺序不能乱：`index.html` 依次引 `md_main.js` → `md_GFM.js` → `md_math.js` → `md_highlight.js`，之后才是 `site/blog.js`、`site/history.js`。扩展文件加载时自己注册；不引 `md_GFM.js` 只是失去表格/删除线/任务列表/裸链接/tagfilter，不引 `md_math.js` 只是公式不解析，本体照样能渲染。渲染器找不到高亮器时会自动退回纯转义（能看、能复制，只是没颜色），所以少引一个文件不会白屏。
+
+**扩展机制**：`md_main.js` 只负责 CommonMark，GFM 与公式都挂在 `extensions` 数组里。`use(ext)` 支持单个或数组、按 `id` 去重、调用 `ext.setup(api)`；扩展可实现这些钩子（都可选）：
+
+| 钩子 | 作用 |
+|---|---|
+| `inline(src, i, ctx, api, state)` | 行内语法；返回 `{ node, next }` 或 `null`；`state.brackets` 可判断自己是否在链接文字里 |
+| `block(lines, i, ctx, api)` | 块级语法；返回 `{ node, next }` 或 `null` |
+| `listItem(item, ctx, api)` | 列表项解析完后的介入点（任务列表在这里写 `item.task` 与 `item.attrs`） |
+| `renderTask(item, ctx, api)` | 自定义任务列表勾选框的 HTML |
+| `render(node, ctx, api)` | 渲染本扩展产生的节点（返回字符串；返回 `null` 交回本体） |
+| `htmlFilter(html, ctx, api)` | 在清洗**之前**过滤原始 HTML 片段（tagfilter 靠它；顺序反了会把整段内容连标签一起丢掉） |
+| `interruptsParagraph(lines, i, ctx, api)` | 判断某行能否打断正在进行的段落（表格就靠它实现"表前不强制空行"） |
 
 **两段式解析**（这是与旧版"逐行正则"最根本的区别）：
 
@@ -395,7 +416,14 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 
 旧渲染器的坑基本都出在"没有块结构"：列表靠缩进猜、引用逐行拼 `<br />`、HTML 逐行清洗把 `<details>` 补成闭合、强调用正则递归在 `**a*b**` 这类写法上错配。块树 + 定界符栈把这些问题从根上解决。
 
-**支持的语法**（按规范实现）：ATX / Setext 标题、段落与软硬换行、引用（可嵌套、可惰性续行）、无序/有序列表（可嵌套、可指定起始编号、紧凑/松散）、任务列表（GFM）、围栏代码块（信息串任意，含空格与中文）、缩进代码块、分割线、GFM 表格（对齐；反引号里的竖线不切分、`\|` 显示为字面竖线）、原始 HTML 块（7 类启动条件）、行内代码（任意等长反引号串）、强调/加粗（侧翼规则 + 规则三）、删除线、链接与图片（行内式 / 引用式 / 简写引用式）、自动链接（`<http://…>`、`<a@b.cn>`、裸 `http(s)://`）、反斜杠转义、HTML 实体、行内原始 HTML、链接引用定义。
+**支持的语法**（按规范实现）：ATX / Setext 标题、段落与软硬换行、引用（可嵌套、可惰性续行）、无序/有序列表（可嵌套、可指定起始编号、紧凑/松散）、任务列表（GFM）、围栏代码块（信息串任意，含空格与中文）、缩进代码块、分割线、GFM 表格（对齐；反引号里的竖线不切分、`\|` 显示为字面竖线）、原始 HTML 块（7 类启动条件）、行内代码（任意等长反引号串）、强调/加粗（侧翼规则 + 规则三）、删除线、链接与图片（行内式 / 引用式 / 简写引用式）、自动链接（`<http://…>`、`<a@b.cn>`、裸 `http(s)://`）、反斜杠转义、HTML 实体、行内原始 HTML、链接引用定义。其中表格、删除线、任务列表、裸链接、tagfilter 由 `md_GFM.js` 扩展提供，本体只认 CommonMark。
+
+**LaTeX 公式（`md_math.js`）**：行内 `$…$`、块级 `$$…$$`（`$$` 可跨行）。解析器是自研的 TeX 子集：
+
+- 上下标 `^` `_`、花括号分组；`\frac{…}{…}`、`\sqrt{…}`、`\bar{…}`、`\underline{…}`、`\vec{…}`、`\hat{…}`、`\tilde{…}`、`\text{…}`、`\mathrm{…}`、`\mathbf{…}`、`\mathit{…}`。
+- 希腊字母（`\alpha` … `\Omega`）、关系与运算（`\times \cdot \pm \le \ge \ne \approx \lor \land \neg \oplus \odot \leftrightarrow \rightarrow \leftarrow \dots`）、`\infty`、`\sum \prod \int` 等常用符号；直接写 Unicode 数学符号（`⊕`、`⋅`、`≤`）也可以。
+- 未实现的命令（如 `\begin{aligned}` 多行对齐、矩阵、`\overbrace`）会原样显示命令名，不会报错；公式里的中文请用 `\text{…}` 包住。
+- 渲染结果是 `<span class="md-math">` 组成的 HTML（不是图片），复制正文拿到的仍是原公式文字；块级公式外层是 `.md-math-display`，超宽时自己横向滚动，不撑破卡片。行内公式紧贴中文时，`$` 前面是字母/数字/下划线则不解析（避免把价格 `$5` 当成公式），需要时在 `$` 前留空格或用 `\$` 转义。
 
 **与旧渲染器相比的行为变化**（改文章时值得知道）：
 
@@ -410,10 +438,11 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 **代码块与语法高亮**：
 
 - 结构仍是 `.md-code` 卡片 + `.md-code-bar`（左 `.md-code-lang` 显示信息串原文，右 `.md-code-copy` 复制按钮）；复制取 `<code>` 的 `textContent`，**高亮的 span 不影响复制内容**；成功后按钮短暂变成「已复制！」文字（`1600ms` 后恢复图标），失败则显示红色描边。
+- **行号**：只有**配了高亮器的语言**（C / Python / 汇编 / Shell，即渲染结果带 `data-lang` 的块）会在代码左侧多出一列行号；行号栏是 `<code>` 的兄弟元素（`<span class="md-code-ln" aria-hidden="true">`），底色 `--code-ln-bg` 取语言标题栏同一色相、半透明但压得住字（浅色 `rgba(226,246,251,.88)`、深色 `rgba(29,51,61,.88)`），再加 `backdrop-filter: blur(28px)`，长行滚到行号下面只剩模糊色块、不串字），文字 `--code-ln-fg`；`position:sticky; left:0` 让长行横向滚动时行号仍贴在左边。它带 `aria-hidden` 与 `user-select:none`，复制按钮只读 `<code>.textContent`，**行号不会被复制，也选不中**。没配高亮器的语言（`text`、`Minecraft command`、`信息` 等）保持无行号。
 - 高亮器认得 `c` / `python` / `asm` / `shell` 四族（别名很宽：`c++`、`h`、`py`、`python3`、`nasm`、`riscv`、`x86_64`、`sh`、`bash`、`zsh`、`console`…）。认得时给 `.md-code` 写 `data-lang="c|python|asm|shell"`、`<code>` 里是 `<span class="tok-*">`；认不得（如 `js`）就整块纯转义，**不高亮但照样能复制**。
-- token 词表与变量对照写在 `lib/css/codestyle.css` 的文件头；颜色全走 `--code-*` 变量（`:root` = Light+，`[data-theme="dark"]` = Dark+），规则限定在 `.md-code` 内，不会污染正文其它代码。
+- token 词表与变量对照写在 `lib/css/render/markdown/md_codestyle.css` 的文件头；颜色全走 `--code-*` 变量（`:root` = Light+，`[data-theme="dark"]` = Dark+），规则限定在 `.md-code` 内，不会污染正文其它代码。
 - **代码字体统一为 JetBrains Mono**：`lib/fonts/JetBrainsMono[wght].ttf` 是**变量字体**（一个文件覆盖 100~900 字重），由 `generalstyle.css` 的 `@font-face` 登记——文件名带方括号，`url()` 里必须写成 `%5B` / `%5D`，否则会被当成 CSS 语法。围栏代码块、行内代码、代码块标题栏的语言名都走它，回退链保留系统等宽字体；`blog.css` 负责正文里的引用，404 卡片里的代码在 `generalstyle.css` 的 `.nf-card code` / `.nf-card pre` 里引用。
-- **加一门新语言三步走**：① 在 `highlight.js` 里写 tokenizer 并 `register('go', { aliases: […], tokenize })`；② 别名写进 `aliases`（大小写自动归一）；③ 需要单独配色就在 `codestyle.css` 里加 `.md-code[data-lang="go"] …`。**渲染器与 `blog.js` 一行都不用动**。
+- **加一门新语言三步走**：① 在 `lib/js/render/markdown/md_highlight.js` 里写 tokenizer 并 `register('go', { aliases: […], tokenize })`；② 别名写进 `aliases`（大小写自动归一）；③ 需要单独配色就在 `lib/css/render/markdown/md_codestyle.css` 里加 `.md-code[data-lang="go"] …`。**渲染器与 `blog.js` 一行都不用动**。
 
 **安全模型（原始 HTML）**：白名单在渲染器里，规则与旧版一致：
 
@@ -484,17 +513,17 @@ HTML 块按规范分 7 类启动条件：前 5 类（`<script>`/`<pre>`/`<style>
 
 - 内容文件：`lib/documents/errorsite/404site/content.md`，由 `window.LongwayMarkdown.render(text, { html: false, sanitize: true })` 渲染后塞进卡片——与正文**同一个渲染器**，只是把 `html` 关成 `false`（原始 HTML 按文字显示）；文件缺失或为空时**整张卡片不出现**。
 - **高透明**：背景只 `rgba(255,255,255,.03)`（边框 `rgba(255,255,255,.12)`）+ `backdrop-filter: blur(4px) saturate(120%)`——只做轻微柔化，几乎只剩一层薄描边，背景图基本透得出来；**文字有高光**（两层 `text-shadow`：暗描边压亮背景 + 青色微光提亮），保证压在照片上也读得清。
-- 时序：直接访问 `#404` 时 `markdown.js` 可能还没执行完，`ensureNotFoundCard()` 会**等渲染器就绪**（每 100ms 重试，最多约 2 秒，期间不显示），避免把 Markdown 原文（`##`、`**` 之类）露在卡片里；实在等不到才退化为"去掉行首 `#` 标记的纯文本"。
+- 时序：直接访问 `#404` 时 `md_main.js` 可能还没执行完，`ensureNotFoundCard()` 会**等渲染器就绪**（每 100ms 重试，最多约 2 秒，期间不显示），避免把 Markdown 原文（`##`、`**` 之类）露在卡片里；实在等不到才退化为"去掉行首 `#` 标记的纯文本"。
 
 **「回到主页」按钮**：`#nfHomeBtn` → `showTab('home', 'push')`。首页入口是卡片里的 `<a href="#404" id="homeLink404">`（保留真链接，中键/Ctrl 可开新标签），点击时 `preventDefault` 走 `showTab('404','push')`。
 
 **卡片内容的渲染**：卡片不再有"专用渲染器"（旧的 `BlogModule.renderCardMarkdown()` 已删除），改为 `index.html` 直接调 `window.LongwayMarkdown.render(text, { html: false, sanitize: true })`——**块级语法全部可用**（标题就是真 `<h1>`~`<h6>`、列表、表格、代码块），只是原始 HTML 不做放行；相对路径按站点根解析（不传 `folder`，`resolveUrl` 用渲染器默认策略）。卡片内各块的间距与标题辉光由 `generalstyle.css` 的 `.nf-card h1…h6 / p / ul / pre` 控制；404 说明卡片已启用这套写法，主页卡片与历史版本列表以后也能照同一句接。
 
-### 4.9 卡片内 HTML 渲染器（`lib/js/html.js` + `lib/css/html.css`）
+### 4.9 卡片内 HTML 渲染器（`lib/js/render/html/html.js` + `lib/css/render/html/html.css`）
 
 **定位**：卡片里要放的不一定是 Markdown（个人介绍、联系方式、小表格、图集更适合直接写 HTML）。这个渲染器负责把"作者写的 HTML 片段"安全地变成 DOM，**不提供任何组件**（头像、标签片、按钮、卡片布局都不管，样式自己写）。
 
-- 加载：`index.html` 里引 `lib/css/html.css` 与 `lib/js/html.js`（脚本最后加载）。
+- 加载：`index.html` 里引 `lib/css/render/html/html.css` 与 `lib/js/render/html/html.js`（脚本最后加载）。
 - `autoMount()` 在 `DOMContentLoaded` 后自动扫一遍 `[data-lg-html]`；页面里没有这类元素时**零副作用**。
 
 **API**（`window.LongwayHtml`）：
@@ -536,7 +565,7 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 
 **样式**（`html.css`）：只做基础排版——标题、段落、列表、引用、代码（JetBrains Mono）、表格（自己横向滚动，不撑破卡片）、图片/视频、`<details>`、`<hr>`；颜色走站点变量，亮暗主题自动跟随。对齐默认继承容器（首页 `.card` 居中、阅读区左对齐），需要强制就用 `.lg-html--left` / `.lg-html--center`（或 `data-lg-align`）。
 
-**几个默认值**（都能用 options 改）：`allowInlineStyle` 默认 `true`（会拦 `expression()` / `javascript:`），`allowId` 默认 `false`（避免卡片内容跟页面 id 撞车），`maxLength` 默认 20 万字符。想放宽/收窄放行面，只改 `lib/js/html.js` 的 `ALLOWED_TAGS` / `ALLOWED_ATTRS` / `DROP_TAGS`。它和 `markdown.js` 的清洗器**互不依赖、策略不同**：那边面向文章正文，这边面向卡片。
+**几个默认值**（都能用 options 改）：`allowInlineStyle` 默认 `true`（会拦 `expression()` / `javascript:`），`allowId` 默认 `false`（避免卡片内容跟页面 id 撞车），`maxLength` 默认 20 万字符。想放宽/收窄放行面，只改 `lib/js/render/html/html.js` 的 `ALLOWED_TAGS` / `ALLOWED_ATTRS` / `DROP_TAGS`。它和 `md_main.js` 的清洗器**互不依赖、策略不同**：那边面向文章正文，这边面向卡片。
 
 ### 4.10 内容加载的四种方式
 
@@ -546,7 +575,7 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 |---|---|---|---|---|
 | **博客 md** | `<文章>/passage.md` + `info/tag.txt`、`info/time.txt`，可选 `cover.png` / `cover.txt` / `img/` | **是**（标题/描述/作者/主题/两个时间） | 博客列表与阅读视图 | `BlogModule.ensureLoaded()` / `openArticle()`；渲染 `window.LongwayMarkdown.render(md, mdOptions(folder))`，相对图片按文章目录解析 |
 | **通用 md** | 任意路径的 `content.md` | 否 | 404 说明卡片（`lib/documents/errorsite/404site/content.md`）、版本日志（`RELEASE/<大版本>/<中版本>/content.md`、`BETA/content.md`） | `window.LongwayMarkdown.render(text, { html: false, sanitize: true })`（404）或 `history.js` 的 `mdOptions(dir)`（图片相对 dir 解析） |
-| **html** | `.html` 片段 / `<template>` / 内联 `innerHTML` | 否 | 卡片里的富文本（个人介绍等） | `window.LongwayHtml.mount()` / `autoMount()`（元素写 `data-lg-html`），排版在 `lib/css/html.css`（见 §4.9） |
+| **html** | `.html` 片段 / `<template>` / 内联 `innerHTML` | 否 | 卡片里的富文本（个人介绍等） | `window.LongwayHtml.mount()` / `autoMount()`（元素写 `data-lg-html`），排版在 `lib/css/render/html/html.css`（见 §4.9） |
 | **txt** | 一行一条的纯文本 | 否 | 文章清单 `blogs/list.txt`、版本清单 `RELEASE/**/list.txt`、致谢名单 | 直接 `fetch` + 按行切分（**未来会被 md/html 取代，新功能不要再用**） |
 
 - **博客 md 与通用 md 的唯一区别**是目录结构与是否带时间信息：前者要有 tag/time 才能进列表、参与「按 `time.txt` 最新编辑时间增量重载」；后者只是一个 md 文件，读进来就渲染，没有作者/时间/封面等概念。
@@ -579,38 +608,39 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 | 换封面（用外链图） | 在 `info/cover.txt` 写一行 `http(s)` 地址，并**同时更新 `info/time.txt`**（否则缓存不刷新）。`default/` 不支持该机制 |
 | 改文章标题/描述/日期/主题/id | 该文章的 `info/tag.txt`（改 id 后必须跑 `update_info.bat`） |
 | 加/删/排序文章 | 直接编辑 `lib/documents/blogs/list.txt`（或让脚本重建） |
-| 改全站配色、玻璃感、圆角、字体、间距 | `lib/css/generalstyle.css` 的 `:root` / `[data-theme="dark"]` 变量 |
+| 改全站配色、玻璃感、圆角、字体、间距 | `lib/css/general/generalstyle.css` 的 `:root` / `[data-theme="dark"]` 变量 |
 | 换图标 / 新增"随主题切换"的图标 | 两版文件放进 `lib/icons/`（命名 `<名字>_light.png` / `<名字>_dark.png`），在 `generalstyle.css` 的 `:root` 与 `[data-theme="dark"]` 里成对登记 `--icon-xxx` 变量，组件里写 `background-image: var(--icon-xxx)` |
 | 换站点 favicon | `lib/icons/title.ico` + `index.html` 的 `<link rel="icon">` |
 | 改主题跟随策略（默认是否跟随系统、开关入口） | `index.html` 的 `<head>` 脚本（`window.AppTheme`）+ 设置页「关于主题」卡片 |
-| 允许正文使用更多 HTML 标签 / 恢复 `<iframe>` | `lib/js/markdown.js` 的 `ALLOWED_TAGS` / `DROP_TAGS` 常量 |
+| 允许正文使用更多 HTML 标签 / 恢复 `<iframe>` | `lib/js/render/markdown/md_main.js` 的 `ALLOWED_TAGS` / `DROP_TAGS` 常量 |
 | 调整站内导航语义（返回按钮、历史条目） | `index.html` 的 `window.AppNav` + `showTab(name, mode)`；`blog.js` 的 `openArticle(a, mode)` |
-| 改全站卡片的最大宽度（宽屏占比） | `lib/css/generalstyle.css` 的 `.container`（当前 `max-width: 75vw`；`≤640px` 另有 `max-width: none`） |
-| 改博客两列布局（左列列表、右列筛选） | `lib/css/blog.css` 的 `.blog-layout`（`grid-template-columns: minmax(0,1fr) 220px`）与 `.blog-layout.is-reading`（阅读态默认单列，`≥1024px` 时右列换成停靠的 `.read-nav`）；`header.blog-header` 在 `#blogLayout` 之外、横跨整宽；阅读态开关在 `lib/js/blog.js` 的 `setReadingLayout()` |
-| 改博客卡片比例、筛选栏宽度、阅读排版 | `lib/css/blog.css`（卡片 2:8 在 `.blog-item-cover` / `.blog-item-meta`；筛选栏宽度是 `.blog-layout` 的右列宽） |
-| 改表格 / 阅读区其他排版样式 | `lib/css/blog.css` 的 `.blog-read-content table`、`.md-table-wrap` |
-| 改代码高亮配色 | `lib/css/codestyle.css` 的 `--code-*` 变量（`:root` 浅色 / `[data-theme="dark"]` 深色）；token 对照表在文件头 |
-| 新增一门高亮语言 | `lib/js/highlight.js` 写 tokenizer 并 `register(id, { aliases, tokenize })`；需要单独配色再改 `codestyle.css`（详见 §4.5） |
+| 改全站卡片的最大宽度（宽屏占比） | `lib/css/general/generalstyle.css` 的 `.container`（当前 `max-width: 75vw`；`≤640px` 另有 `max-width: none`） |
+| 改博客两列布局（左列列表、右列筛选） | `lib/css/site/blog.css` 的 `.blog-layout`（`grid-template-columns: minmax(0,1fr) 220px`）与 `.blog-layout.is-reading`（阅读态默认单列，`≥1024px` 时右列换成停靠的 `.read-nav`）；`header.blog-header` 在 `#blogLayout` 之外、横跨整宽；阅读态开关在 `lib/js/site/blog.js` 的 `setReadingLayout()` |
+| 改博客卡片比例、筛选栏宽度、阅读排版 | `lib/css/site/blog.css`（卡片 2:8 在 `.blog-item-cover` / `.blog-item-meta`；筛选栏宽度是 `.blog-layout` 的右列宽） |
+| 改表格 / 阅读区其他排版样式 | `lib/css/site/blog.css` 的 `.blog-read-content table`、`.md-table-wrap` |
+| 改代码高亮配色 | `lib/css/render/markdown/md_codestyle.css` 的 `--code-*` 变量（`:root` 浅色 / `[data-theme="dark"]` 深色）；token 对照表在文件头 |
+| 新增一门高亮语言 | `lib/js/render/markdown/md_highlight.js` 写 tokenizer 并 `register(id, { aliases, tokenize })`；需要单独配色再改 `lib/css/render/markdown/md_codestyle.css`（详见 §4.5） |
+| 写数学公式 | 行内 `$…$`、块级 `$$…$$`；支持的 TeX 子集与限制见 §4.5「LaTeX 公式」；排版样式在 `lib/css/render/markdown/md_math.css` |
 | 改浮动按钮 / 文章导航（出现时机、位置、动画、目录规则） | 时机判定：`blog.js` 的 `updateReadFab()`；目录构建与跳转：`buildReadNav()` / `jumpToHeading()` / `setReadNavOpen()`；外观：`blog.css` 的 `.read-fab` / `.read-nav`；DOM：`index.html` 的 `#readFab`（必须挂在 `<body>` 下） |
-| 改阅读态导航的停靠宽度（宽屏常驻右列 / 窄屏回按钮） | 必须成对改两处：`lib/css/blog.css` 的 `@media (min-width: 1024px) .blog-layout.is-reading > .read-nav`，以及 `lib/js/blog.js` 的 `READ_NAV_DOCK_QUERY`（当前同为 `1024px`）；换宿主逻辑在 `placeReadNav()`，判定在 `canDockReadNav()` / `isReadNavDocked()` |
+| 改阅读态导航的停靠宽度（宽屏常驻右列 / 窄屏回按钮） | 必须成对改两处：`lib/css/site/blog.css` 的 `@media (min-width: 1024px) .blog-layout.is-reading > .read-nav`，以及 `lib/js/site/blog.js` 的 `READ_NAV_DOCK_QUERY`（当前同为 `1024px`）；换宿主逻辑在 `placeReadNav()`，判定在 `canDockReadNav()` / `isReadNavDocked()` |
 | 改右列卡片（筛选卡 / 停靠导航）的顶线对齐 | 右列卡片与左列内容卡**同一个 grid 行**，靠 `align-items: start` 天然同顶，没有 margin 补偿；想让它们改对齐位置就调 `.blog-layout` 的 `align-items`，或给 `.blog-filter` / `.blog-layout.is-reading > .read-nav` 单独加 `margin-top`（注意筛选卡有 `position: sticky`，滚动吸顶后位置由 `top` 决定） |
-| 改筛选维度（如再加"按年份筛"） | `lib/js/blog.js` 的 `getFiltered()`（加过滤分支）+ 同级 `filterXxx` 状态 + `bindFilter()` 绑定输入框 + `renderLoading()` 的筛选守卫 + 重置按钮 |
-| 改每页条数 | `lib/js/blog.js` 的 `PER_PAGE`（当前 10） |
-| 改并发数（加载速度 vs 请求数） | `lib/js/blog.js` 的 `CONCURRENCY`（当前 4） |
-| 支持新的 Markdown 语法 | `lib/js/markdown.js`：行内语法加在 `parseInlines()`（括号栈 / 定界符栈），块级语法加在 `parseBlocks()` 并在 `renderBlock()` 里补渲染（表格就是照这个路子加的：`splitTableRow()` / `isDelimiterRow()` / `renderTable()`） |
+| 改筛选维度（如再加"按年份筛"） | `lib/js/site/blog.js` 的 `getFiltered()`（加过滤分支）+ 同级 `filterXxx` 状态 + `bindFilter()` 绑定输入框 + `renderLoading()` 的筛选守卫 + 重置按钮 |
+| 改每页条数 | `lib/js/site/blog.js` 的 `PER_PAGE`（当前 10） |
+| 改并发数（加载速度 vs 请求数） | `lib/js/site/blog.js` 的 `CONCURRENCY`（当前 4） |
+| 支持新的 Markdown 语法（GFM 之外的块级 / 行内） | 新写一个扩展文件放 `lib/js/render/markdown/`，实现 `inline()` / `block()` / `render()` 等钩子并在加载时 `LongwayMarkdown.use(ext)`（钩子清单见 §4.5）；现成两个扩展是 `md_GFM.js`（表格 / 删除线 / 任务列表 / 裸链接 / tagfilter）与 `md_math.js`（公式）。`md_main.js` 本体只保留 CommonMark，一般不用动 |
 | 换壁纸来源 | `index.html` 的 `WALLPAPER_API`（随机入口，当前 `api.yppp.net/api.php`）+ `resolveWallpaperRedirect()`（解析真实链接）+ `#bgLayer` 图层。**换图床前先确认它带 `Access-Control-Allow-Origin`**，否则一键下载会失效 |
 | 改「获取当前壁纸」的下载行为 | `index.html` 的 `saveCurrentWallpaper()`（状态提示在 `#bgStatus`）与 `blobToPng()`（保存格式转换） |
 | 改历史版本日志 / 增加版本 | 日志正文：`lib/documents/archive/historylist/RELEASE/<大版本>/<中版本>/content.md`；清单不要再手改——双击 `RELEASE/update_list.bat` 按文件夹重建（新的在上）；BETA 只有 `BETA/content.md` 一份 |
-| 改历史版本页外观（卡片、大版本号字体、日志视图） | `lib/css/history.css`；逻辑在 `lib/js/history.js`（`BASE` 路径、大版本切换状态、`logPaths()`） |
-| 改文章卡片高度上限 / 标题描述行数 | `lib/css/blog.css` 的 `.blog-item`（`min-height:112px` / `max-height:190px`）、`.blog-item-cover`（`aspect-ratio:4/5`、`width: clamp(76px,4.8vw,96px)`、`border:1px solid var(--cyan-500)`）、`.blog-item-title-text`（`-webkit-line-clamp:2`）、`.blog-item-desc`（`-webkit-line-clamp:2`）；手机规则在同文件的 `@media (max-width:820px)` 里（`min-height:84px`、标题 1 行、描述 2 行、封面 `clamp(56px,13vw,72px)`） |
-| 改复制按钮的反馈文案 / 时长 | 文案在 `lib/css/blog.css` 的 `.md-code-copy.is-copied::after`（当前「已复制！」），复位时长在 `lib/js/blog.js` 的 `done()` 里（`1600ms`） |
+| 改历史版本页外观（卡片、大版本号字体、日志视图） | `lib/css/site/history.css`；逻辑在 `lib/js/site/history.js`（`BASE` 路径、大版本切换状态、`logPaths()`） |
+| 改文章卡片高度上限 / 标题描述行数 | `lib/css/site/blog.css` 的 `.blog-item`（`min-height:112px` / `max-height:190px`）、`.blog-item-cover`（`aspect-ratio:4/5`、`width: clamp(76px,4.8vw,96px)`、`border:1px solid var(--cyan-500)`）、`.blog-item-title-text`（`-webkit-line-clamp:2`）、`.blog-item-desc`（`-webkit-line-clamp:2`）；手机规则在同文件的 `@media (max-width:820px)` 里（`min-height:84px`、标题 1 行、描述 2 行、封面 `clamp(56px,13vw,72px)`） |
+| 改复制按钮的反馈文案 / 时长 | 文案在 `lib/css/site/blog.css` 的 `.md-code-copy.is-copied::after`（当前「已复制！」），复位时长在 `lib/js/site/blog.js` 的 `done()` 里（`1600ms`） |
 | 改历史版本 / 致谢内容 | 历史版本：见上一行；致谢：`lib/documents/archive/thanks/致谢名单.txt`（纯文本，一行一条） |
 | 加一个新标签页 | 四处同步：`index.html` 侧边栏加 `.tab`（`data-tab="x"`）与 `<section id="tab-x">`、把 `#x` 加进 `VALID_TAGS`、在 `renderTab()` 里按需加载数据 |
 | 改版本号 / 记录本次更新 | 由站主维护：`README.txt` + `lib/documents/archive/historylist/RELEASE/<大版本>/<中版本>/content.md`（新条目沿用 `RELEASE1.2.x更新内容：…` 写法） |
 | 改 404 页（背景、文案、倾斜幅度、字体、说明卡片） | 背景与优先级：`index.html` 的 `ensureNotFoundBackground()` + `lib/images/404page/`；倾斜幅度：`bindNotFoundTilt()` 的 `MAX_Y`（左右）/ `MAX_X`（上下）；说明卡片：`ensureNotFoundCard()` + `lib/documents/errorsite/404site/content.md`；外观与字体：`generalstyle.css` 的 `@font-face` 与 `.nf-*` |
 | 让某处卡片改用 .md 内容 | `window.LongwayMarkdown.render(text, { html: false, sanitize: true })`（与正文同一渲染器，块级语法全可用、原始 HTML 转义）；`el.innerHTML = …` 即可（404 说明卡片就是这么用的，卡片外观在 `generalstyle.css` 的 `.nf-card`） |
-| 让卡片显示 HTML 片段（个人介绍等） | `window.LongwayHtml`：元素写 `data-lg-html data-lg-src="…"`（或 `data-lg-template`）自动挂载；也可手动 `LongwayHtml.mount('#slot', { url })`。基础排版在 `lib/css/html.css`（详见 §4.9） |
-| 改卡片内 HTML 的放行范围 | `lib/js/html.js` 的 `ALLOWED_TAGS` / `ALLOWED_ATTRS` / `DROP_TAGS`（不要动 `markdown.js` 的那套，它服务文章正文） |
+| 让卡片显示 HTML 片段（个人介绍等） | `window.LongwayHtml`：元素写 `data-lg-html data-lg-src="…"`（或 `data-lg-template`）自动挂载；也可手动 `LongwayHtml.mount('#slot', { url })`。基础排版在 `lib/css/render/html/html.css`（详见 §4.9） |
+| 改卡片内 HTML 的放行范围 | `lib/js/render/html/html.js` 的 `ALLOWED_TAGS` / `ALLOWED_ATTRS` / `DROP_TAGS`（不要动 `markdown.js` 的那套，它服务文章正文） |
 | 清掉本地缓存看真实效果 | 浏览器开发者工具 → Application → Local Storage（键名见第五节） |
 
 ---
@@ -733,4 +763,4 @@ node -e "const h=require('http'),f=require('fs'),p=require('path');h.createServe
 
 ## 附录 B：一句话总览（给未来的自己）
 
-> 这是一个"用 git 当后台、用 txt/md 当数据库"的静态站：`index.html` 管外壳与主题，`lib/js/blog.js` 管博客（缓存优先 + 有界并发加载），正文交给 `lib/js/markdown.js`（CommonMark + GFM + HTML 白名单）与 `lib/js/highlight.js`（代码高亮），`lib/documents/` 里全是内容。改样式去 CSS 变量，改内容加文件夹，改行为看 `blog.js`，发布只需 `git push`。
+> 这是一个"用 git 当后台、用 txt/md 当数据库"的静态站：`index.html` 管外壳与主题，`lib/js/site/blog.js` 管博客（缓存优先 + 有界并发加载），正文交给 `lib/js/render/markdown/md_main.js`（CommonMark + GFM + HTML 白名单）与 `lib/js/render/markdown/md_highlight.js`（代码高亮），`lib/documents/` 里全是内容。改样式去 CSS 变量，改内容加文件夹，改行为看 `blog.js`，发布只需 `git push`。

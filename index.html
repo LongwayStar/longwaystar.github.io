@@ -68,14 +68,16 @@
         })();
     </script>
     <link rel="icon" href="lib/icons/title.ico" />
-    <link rel="stylesheet" href="lib/css/generalstyle.css" />
-    <link rel="stylesheet" href="lib/css/blog.css" />
+    <link rel="stylesheet" href="lib/css/general/generalstyle.css" />
+    <link rel="stylesheet" href="lib/css/site/blog.css" />
     <!-- 历史版本页（Release / Beta 折叠卡 + 版本日志阅读视图）专用样式 -->
-    <link rel="stylesheet" href="lib/css/history.css" />
+    <link rel="stylesheet" href="lib/css/site/history.css" />
     <!-- 代码高亮配色：只管 .md-code 里 token 的颜色，代码块布局仍在 blog.css -->
-    <link rel="stylesheet" href="lib/css/codestyle.css" />
-    <!-- 卡片内 HTML 片段的基础排版（配合 lib/js/html.js） -->
-    <link rel="stylesheet" href="lib/css/html.css" />
+    <link rel="stylesheet" href="lib/css/render/markdown/md_codestyle.css" />
+    <!-- LaTeX 公式排版（配合 lib/js/render/markdown/md_math.js） -->
+    <link rel="stylesheet" href="lib/css/render/markdown/md_math.css" />
+    <!-- 卡片内 HTML 片段的基础排版（配合 lib/js/render/html/html.js） -->
+    <link rel="stylesheet" href="lib/css/render/html/html.css" />
     <title>LongwaySite</title>
 </head>
 <body>
@@ -907,7 +909,7 @@
             showTab(initialTag, initialMode);
 
             /* ===== 通用文本列表（先缓存、再静默更新） ===== */
-            // 历史版本页已改为 lib/js/history.js + history.css 独立实现，
+            // 历史版本页已改为 lib/js/site/history.js + lib/css/site/history.css 独立实现，
             // 这里只剩致谢名单在用（renderLinesTo / readListCache / writeListCache）。
             function renderLinesTo(container, lines, emptyText) {
                 if (!container) return;
@@ -986,13 +988,17 @@
             }
         })();
     </script>
-    <!-- Markdown 渲染器与语法高亮：必须先于 blog.js 加载（blog.js 只做委托） -->
-    <script src="lib/js/markdown.js"></script>
-    <script src="lib/js/highlight.js"></script>
-    <script src="lib/js/blog.js"></script>
-    <!-- 历史版本页：Release / Beta 卡片 + 版本日志阅读视图（复用 markdown.js / highlight.js） -->
-    <script src="lib/js/history.js"></script>
+    <!-- Markdown 渲染器与扩展：必须先于 blog.js 加载（blog.js 只做委托）。
+         顺序：本体 md_main.js → GFM 扩展 md_GFM.js → LaTeX 扩展 md_math.js → 代码高亮。
+         扩展在加载时自行挂到 window.LongwayMarkdown 上。 -->
+    <script src="lib/js/render/markdown/md_main.js"></script>
+    <script src="lib/js/render/markdown/md_GFM.js"></script>
+    <script src="lib/js/render/markdown/md_math.js"></script>
+    <script src="lib/js/render/markdown/md_highlight.js"></script>
+    <script src="lib/js/site/blog.js"></script>
+    <!-- 历史版本页：Release / Beta 卡片 + 版本日志阅读视图（复用 markdown / highlight） -->
+    <script src="lib/js/site/history.js"></script>
     <!-- 卡片内 HTML 片段的安全渲染器：自带 autoMount，没有 data-lg-html 元素时什么都不做 -->
-    <script src="lib/js/html.js"></script>
+    <script src="lib/js/render/html/html.js"></script>
 </body>
 </html>

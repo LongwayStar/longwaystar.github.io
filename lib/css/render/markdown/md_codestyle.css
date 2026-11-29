@@ -66,6 +66,8 @@
     --code-attr: #267f99;             /* 属性/注解字段：蓝绿 */
     --code-namespace: #267f99;        /* 命名空间/模块：蓝绿 */
     --code-regex: #811f3f;            /* 正则字面量：暗玫红 */
+    --code-ln-bg: rgba(226, 246, 251, 0.88); /* 行号栏底色：语言栏色相，半透明但压得住字 */
+    --code-ln-fg: #33525c;            /* 行号文字 */
 }
 
 /* ---------- 深色主题（参考 VS Code Dark+） ---------- */
@@ -94,6 +96,44 @@
     --code-attr: #9cdcff;
     --code-namespace: #4ec9b0;
     --code-regex: #d16969;
+    --code-ln-bg: rgba(29, 51, 61, 0.88); /* 行号栏底色：语言栏色相，半透明但压得住字 */
+    --code-ln-fg: #cfebf5;            /* 行号文字 */
+}
+
+/* ---------- 行号栏（仅对有高亮器的语言输出） ----------
+   结构：<pre class="md-code-pre--numbered"><span class="md-code-ln" aria-hidden="true">1\n2…</span><code>…</code></pre>
+   行号在 <code> 外面，复制按钮只取 <code>.textContent，不会带上行号。
+   sticky 让长行横向滚动时行号栏仍贴在左侧。 */
+.md-code > pre.md-code-pre--numbered {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    overflow-x: auto;
+}
+.md-code .md-code-ln {
+    flex: 0 0 auto;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    display: block;
+    padding: 0.9em 0.7em 0.9em 0.85em;
+    text-align: right;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+    font-size: 0.9em;
+    line-height: inherit;
+    white-space: pre;
+    color: var(--code-ln-fg);
+    background: var(--code-ln-bg);
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);      /* 半透明底 + 重模糊：滚到下面的代码只留一点模糊色块，不串字 */
+    border-right: 1px solid var(--border-color);
+    user-select: none;
+    -webkit-user-select: none;
+}
+.md-code > pre.md-code-pre--numbered > code {
+    flex: 0 0 auto;
+    padding: 0.9em 1em;
+    min-width: 0;
 }
 
 /* ---------- 通用 token 配色 ----------
