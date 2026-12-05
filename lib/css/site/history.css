@@ -352,9 +352,13 @@
     margin: 0.8em 0;
     padding: 0.4em 1em;
     border-left: 3px solid var(--cyan-500);
-    background: var(--bg-glass);
+    background: rgba(15, 23, 42, 0.07);
     border-radius: 0 8px 8px 0;
     color: var(--text-secondary);
+}
+
+[data-theme="dark"] .history-read-content blockquote {
+    background: rgba(255, 255, 255, 0.075);
 }
 
 .history-read-content li > blockquote {
@@ -362,23 +366,41 @@
 }
 
 .history-read-content code {
-    background: var(--bg-glass);
+    background: rgba(15, 23, 42, 0.06);
     padding: 0.15em 0.4em;
     border-radius: 5px;
     font-size: 0.9em;
 }
 
+[data-theme="dark"] .history-read-content code {
+    background: rgba(255, 255, 255, 0.07);
+}
+
 .history-read-content pre {
-    background: var(--bg-glass);
+    background: rgba(15, 23, 42, 0.05);
     padding: 0.9em 1em;
     border-radius: 10px;
     overflow-x: auto;
     margin: 0.8em 0;
 }
 
+[data-theme="dark"] .history-read-content pre {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* 代码卡片里的 pre 不再叠第二层灰 */
+[data-theme="dark"] .history-read-content .md-code > pre {
+    background: transparent;
+}
+
 .history-read-content pre code {
     background: none;
     padding: 0;
+}
+
+/* 暗色下行内代码的底不能漏进代码块（属性选择器比 pre code 更特指） */
+[data-theme="dark"] .history-read-content pre code {
+    background: none;
 }
 
 /* 正文里的代码统一 JetBrains Mono（@font-face 在 generalstyle.css） */
@@ -413,7 +435,11 @@
     border: 1px solid var(--border-color);
     border-radius: 12px;
     overflow: hidden;
-    background: var(--bg-glass);
+    background: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="dark"] .history-read-content .md-code {
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .history-read-content .md-code .md-code-bar {
@@ -422,12 +448,12 @@
     justify-content: space-between;
     gap: 0.6rem;
     padding: 0.3rem 0.55rem 0.3rem 0.8rem;
-    background: rgba(6, 182, 212, 0.08);
+    background: rgba(2, 178, 219, 0.3);
     border-bottom: 1px solid var(--border-color);
 }
 
 [data-theme="dark"] .history-read-content .md-code .md-code-bar {
-    background: rgba(103, 232, 249, 0.08);
+    background: rgba(34, 211, 238, 0.24);
 }
 
 .history-read-content .md-code .md-code-lang {
@@ -505,6 +531,12 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     margin: 1em 0;
+    background: rgba(15, 23, 42, 0.04);
+    border-radius: 0;
+}
+
+[data-theme="dark"] .history-read-content .md-table-wrap {
+    background: rgba(255, 255, 255, 0.035);
 }
 
 .history-read-content table {
@@ -512,6 +544,11 @@
     width: 100%;
     font-size: 0.93rem;
     line-height: 1.6;
+    background: rgba(15, 23, 42, 0.02);
+}
+
+[data-theme="dark"] .history-read-content table {
+    background: rgba(255, 255, 255, 0.02);
 }
 
 .history-read-content th,
@@ -525,7 +562,27 @@
 }
 
 .history-read-content thead th {
-    background: var(--bg-glass);
+    background: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .history-read-content thead th {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.history-read-content tbody tr:nth-child(odd) {
+    background: rgba(6, 182, 212, 0.045);
+}
+
+.history-read-content tbody tr:nth-child(even) {
+    background: rgba(6, 182, 212, 0.11);
+}
+
+[data-theme="dark"] .history-read-content tbody tr:nth-child(odd) {
+    background: rgba(103, 232, 249, 0.05);
+}
+
+[data-theme="dark"] .history-read-content tbody tr:nth-child(even) {
+    background: rgba(103, 232, 249, 0.11);
 }
 
 /* ---------- 折叠块 ---------- */

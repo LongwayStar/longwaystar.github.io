@@ -62,22 +62,52 @@
 }
 
 /* 修饰 */
-.md-math .mm-bar { text-decoration: overline; }
-.md-math .mm-underline { text-decoration: underline; }
+/* 上划线 / 下划线：用伪元素画线，别用 text-decoration ——
+   后者会传播到上下标（vertical-align 偏移后线也画在低处），
+   导致 \overline{I_6} 的横线错位到下标上。 */
+.md-math .mm-bar {
+    position: relative;
+    display: inline-block;
+    padding-top: 0.12em;
+    line-height: 1;
+}
+.md-math .mm-bar::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    border-top: 1px solid currentColor;
+}
+.md-math .mm-underline {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.12em;
+    line-height: 1;
+}
+.md-math .mm-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-bottom: 1px solid currentColor;
+}
 
 .md-math .mm-vec,
 .md-math .mm-hat,
 .md-math .mm-tilde {
     position: relative;
     display: inline-block;
-    padding-top: 0.42em;
+    padding-top: 0.28em;
+    line-height: 1;
 }
 .md-math .mm-vec::before,
 .md-math .mm-hat::before,
 .md-math .mm-tilde::before {
     position: absolute;
     left: 50%;
-    top: -0.22em;
+    top: 0.02em;
     transform: translateX(-50%);
     font-size: 0.66em;
     line-height: 1;

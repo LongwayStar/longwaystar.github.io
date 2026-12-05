@@ -68,7 +68,12 @@
         })();
     </script>
     <link rel="icon" href="lib/icons/title.ico" />
+    <!-- 字体提前请求：加载遮罩里的进度就以这两项为准（CSS 里同样引用它们） -->
+    <link rel="preload" href="lib/fonts/%E4%BD%99%E7%B9%81%E7%A6%BB%E5%BD%A2%E4%BD%93.otf" as="font" type="font/otf" crossorigin />
+    <link rel="preload" href="lib/fonts/JetBrainsMono%5Bwght%5D.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="lib/css/general/generalstyle.css" />
+    <!-- 页面加载遮罩（首次进入时的字体/数据进度卡） -->
+    <link rel="stylesheet" href="lib/css/site/loading.css" />
     <link rel="stylesheet" href="lib/css/site/blog.css" />
     <!-- 历史版本页（Release / Beta 折叠卡 + 版本日志阅读视图）专用样式 -->
     <link rel="stylesheet" href="lib/css/site/history.css" />
@@ -90,6 +95,19 @@
     <!-- 404 页面的独立背景图层：只在 body.nf-mode 时显形，盖在壁纸图层之上。
          不放进 #tab-404 里，是为了避免祖先的 stacking context 把 z-index:-1 吃掉 -->
     <div class="nf-bg" id="nfBg" aria-hidden="true"></div>
+
+    <!-- 页面加载遮罩：每次进入 / 刷新页面时先加载字体，并显示当前页面数据的进度。
+         遮罩背后整体模糊；卡片靠上居中；右上角关闭按钮可随时关掉（加载继续）。
+         loading.js 紧接着同步执行，字体请求和后面的脚本/数据并行。 -->
+    <div class="page-loading" id="pageLoading" role="dialog" aria-modal="true" aria-labelledby="pageLoadingTitle">
+        <div class="page-loading-card">
+            <button type="button" class="page-loading-close" id="pageLoadingClose" aria-label="关闭加载提示" title="关闭"></button>
+            <h2 class="page-loading-title" id="pageLoadingTitle">正在加载</h2>
+            <div class="blog-progress"><div class="blog-progress-bar" id="pageLoadingBar"></div></div>
+            <p class="page-loading-text" id="pageLoadingText">正在加载字体…</p>
+        </div>
+    </div>
+    <script src="lib/js/site/loading.js"></script>
 
     <div class="layout" id="layout">
         <button class="sidebar-toggle" id="sidebarToggle" aria-label="收起或展开侧边栏" title="收起/展开"></button>
@@ -248,6 +266,7 @@
                         <h2>关于主题</h2>
                         <p class="theme-status" id="themeStatus">当前：跟随浏览器主题</p>
                         <div class="bg-actions">
+                            <button class="link-btn" id="settingsThemeToggle" type="button">切换主题</button>
                             <button class="link-btn" id="settingsFollowSystem" type="button">跟随浏览器主题</button>
                         </div>
                     </section>
@@ -257,6 +276,14 @@
                         <div class="bg-actions">
                             <button class="link-btn" id="settingsRefreshBg" type="button">刷新背景</button>
                             <button class="link-btn" id="settingsSaveBg" type="button">获取当前壁纸</button>
+                        </div>
+                    </section>
+                    <section class="card">
+                        <h2>关于缓存</h2>
+                        <p class="card-status" id="cacheStatus"></p>
+                        <div class="bg-actions">
+                            <button class="link-btn" id="settingsClearAll" type="button">清除所有缓存</button>
+                            <button class="link-btn" id="settingsClearBlog" type="button">清除博客缓存</button>
                         </div>
                     </section>
                     <section class="card">
@@ -418,6 +445,13 @@
             if (followSystemBtn) {
                 followSystemBtn.addEventListener('click', function() {
                     window.AppTheme.followSystem();
+                    updateThemeUI();
+                });
+            }
+            var settingsThemeToggle = document.getElementById('settingsThemeToggle');
+            if (settingsThemeToggle) {
+                settingsThemeToggle.addEventListener('click', function() {
+                    window.AppTheme.toggle();
                     updateThemeUI();
                 });
             }
@@ -637,6 +671,20 @@
             });
             const saveBgBtn = document.getElementById('settingsSaveBg');
             if (saveBgBtn) saveBgBtn.addEventListener('click', saveCurrentWallpaper);
+
+            /* ===== 缓存清理（设置 → 关于缓存） ===== */
+            const cacheStatusEl = document.getElementById('cacheStatus');
+            const clearAllBtn = document.getElementById('settingsClearAll');
+            const clearBlogBtn = document.getElementById('settingsClearBlog');
+            if (clearAllBtn) clearAllBtn.addEventListener('click', function() {
+                try { localStorage.clear(); } catch (err) {}
+                if (cacheStatusEl) cacheStatusEl.textContent = '所有缓存已清除，正在刷新页面…';
+                location.reload();
+            });
+            if (clearBlogBtn) clearBlogBtn.addEventListener('click', function() {
+                try { localStorage.removeItem('LongwaySiteBlogV1'); } catch (err) {}
+                if (cacheStatusEl) cacheStatusEl.textContent = '博客缓存已清除，刷新页面后会重新加载文章';
+            });
 
             // 页面加载后：主动解析一次壁纸（把随机入口换成真实固定链接）
             (function initBackground() {

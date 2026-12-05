@@ -1,0 +1,5 @@
+数字电路大冒险2
+记录利用logisim进行的数字电路探索
+LongwayStar
+#数字电路笔记
+digicircu_study_2

@@ -252,3 +252,31 @@
 .md-code[data-lang="shell"] .tok-parameter {
     opacity: 0.85;
 }
+
+/* ---------- 代码块语言名配色（参考 VS Code 语言标识色） ----------
+   只在识别到的语言（md_highlight 的 canonical id）上着色；
+   未知语言保持 --text-secondary 的灰色。 */
+.md-code[data-lang="c"] .md-code-lang {
+    color: #005a9e;
+}
+[data-theme="dark"] .md-code[data-lang="c"] .md-code-lang {
+    color: #569cd6;
+}
+.md-code[data-lang="python"] .md-code-lang {
+    color: #795e26;
+}
+[data-theme="dark"] .md-code[data-lang="python"] .md-code-lang {
+    color: #dcdcaa;
+}
+.md-code[data-lang="asm"] .md-code-lang {
+    color: #6f42c1;
+}
+[data-theme="dark"] .md-code[data-lang="asm"] .md-code-lang {
+    color: #c586c0;
+}
+.md-code[data-lang="shell"] .md-code-lang {
+    color: #1a7f37;
+}
+[data-theme="dark"] .md-code[data-lang="shell"] .md-code-lang {
+    color: #89d185;
+}

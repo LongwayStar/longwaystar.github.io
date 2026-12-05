@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后更新 | 2026-11-21 |
+| 最后更新 | 2026-12-05 |
 | 仓库 | https://github.com/LongwayStar/longwaystar.github.io |
 | 部署 | GitHub Pages，`main` 分支根目录，域名 `longwaystar.github.io` |
-| 代码规模 | `index.html` 1004 行 · `lib/js/` 共 5409 行（`site/` 两个模块 + `render/markdown/` 四件套 + `render/html/`）· `lib/css/` 六份共 3572 行 |
+| 代码规模 | `index.html` 1053 行 · `lib/js/` 共 5623 行（`site/` 三个模块 + `render/markdown/` 四件套 + `render/html/`）· `lib/css/` 七份共 3873 行 |
 
 **本文覆盖面**：目录结构 → 页面架构与路由 → 八个功能模块的实现方式（主题 / 侧边栏 / 背景 / 历史与致谢 / 博客核心 / 维护脚本 / 子站点 / 404 页）→ 状态与缓存键 → 改动入口速查表 → 本地预览 → 验证方法 → 附录（新增文章的完整步骤、一句话总览）。
 
@@ -38,6 +38,7 @@ longwaystar.github.io/
 │  │  ├─ general/generalstyle.css   ← 全局：主题变量、布局、侧边栏、卡片、页脚、背景图层、响应式
 │  │  ├─ site/blog.css              ← 博客专属：列表/卡片/筛选/分页/阅读视图/浮动按钮与导航
 │  │  ├─ site/history.css           ← 历史版本页：RELEASE/BETA 卡片、版本日志视图
+│  │  ├─ site/loading.css           ← 进入页面时的加载遮罩（居顶卡片、模糊背景、字体进度条、关闭按钮）
 │  │  └─ render/
 │  │     ├─ markdown/md_codestyle.css ← 代码高亮配色：只管 .md-code 里 token 的颜色
 │  │     ├─ markdown/md_math.css      ← LaTeX 公式排版（.md-math / .md-math-display）
@@ -51,7 +52,8 @@ longwaystar.github.io/
 │  │  ├─ render/html/html.js        ← 卡片内 HTML 片段的安全渲染器（白名单清洗 + 挂载 + autoMount）
 │  │  └─ site/
 │  │     ├─ blog.js                 ← 博客模块：数据/缓存/列表/阅读视图/导航（渲染器已拆走，只剩薄壳）
-│  │     └─ history.js              ← 历史版本模块：清单加载、卡片、版本日志视图、代码复制
+│  │     ├─ history.js              ← 历史版本模块：清单加载、卡片、版本日志视图、代码复制
+│  │     └─ loading.js              ← 页面加载遮罩：只等两套字体、进度合成、关闭/超时
 │  ├─ icons/                   ← 图标：成对提供 light / dark 两版，按主题自动切换
 │  │  ├─ title.ico                          ← 站点 favicon
 │  │  ├─ lablesbar_light|dark.png           ← 侧边栏汉堡图标
@@ -61,6 +63,7 @@ longwaystar.github.io/
 │  │  ├─ foldnavi_light|dark.png            ← 收起导航
 │  │  ├─ foldmenu_light|dark.png            ← 文章导航里目录组的折叠/展开（右箭头，展开时转 90°）
 │  │  ├─ copy_light|dark.png                ← 复制代码
+│  │  ├─ close_light|dark.png               ← 加载遮罩右上角的关闭按钮
 │  │  └─ pageswitch_light|dark.png          ← 历史版本页的大版本切换（右箭头；左按钮转 180° 表示上一个大版本）
 │  ├─ images/404page/          ← 404 页素材：01.jpg（本地图）+ 01.txt（图床地址，优先用）
 │  ├─ fonts/
@@ -110,7 +113,7 @@ longwaystar.github.io/
 | 主页 | `#tab-home` | 无（静态卡片：GitHub / B站 / 其他页面） |
 | 我的博客 | `#tab-blog` | `BlogModule.ensureLoaded()`（懒加载） |
 | 历史版本 | `#tab-history` | `HistoryModule.ensureLoaded()` → 大/中版本清单 + 日志 content.md（懒加载 + 缓存优先） |
-| 设置与相关 | `#tab-settings` | `loadThanks()` → 致谢名单 txt（懒加载 + 缓存） |
+| 设置与相关 | `#tab-settings` | 四张卡片：关于主题（切换主题 / 跟随浏览器主题）、关于背景、关于缓存（清除所有 / 清除博客）、致谢名单（`loadThanks()` → txt，懒加载 + 缓存） |
 | （无标签）空白页面 | `#tab-empty` | 无（预留；主页「关于其他页面」里的「空白页面」按钮 → `#empty`） |
 | （无标签）404 | `#tab-404` | 切独立背景（txt 里的图床地址 → 失败退本地图） |
 
@@ -162,7 +165,7 @@ longwaystar.github.io/
   | `light` / `dark` | 点侧边栏主题按钮固定 | 存 `'light'` / `'dark'` |
 - **打开网页时自动匹配浏览器**：初始化脚本位于 `index.html` 的 `<head>` 中、CSS 之前同步执行（`window.AppTheme`），`auto` 模式下读 `prefers-color-scheme` 决定亮暗，因此**首屏就是正确主题，不会闪烁**。
 - **实时跟随**：`auto` 模式下监听 `matchMedia('(prefers-color-scheme: dark)')` 的 `change`，系统主题一变页面立刻跟着变；一旦手动固定就停止跟随。
-- 侧边栏 `.theme-toggle`：在 `auto` 下取当前生效值的**反色**作为显式选择（即"现在深色 → 点一下固定为浅色"）；设置页「关于主题」卡片显示当前状态并提供**「跟随浏览器主题」**按钮回到 `auto`。状态文案由 `updateThemeUI()` 维护，站主润色后为：跟随态显示「当前已跟随浏览器主题」，固定态显示「当前主题已更改，点击下方按钮恢复自动切换」（**只提示状态迁移，不再复述具体是深色还是浅色**——具体色号由侧边栏按钮的图标与文案承担）。
+- 侧边栏 `.theme-toggle`：在 `auto` 下取当前生效值的**反色**作为显式选择（即"现在深色 → 点一下固定为浅色"）；设置页「关于主题」卡片显示当前状态，提供两个按钮：**「切换主题」**（与侧边栏按钮同一逻辑，只是合并成一个）与**「跟随浏览器主题」**（回到 `auto`）。状态文案由 `updateThemeUI()` 维护，站主润色后为：跟随态显示「当前已跟随浏览器主题」，固定态显示「当前主题已更改，点击下方按钮恢复自动切换」（**只提示状态迁移，不再复述具体是深色还是浅色**——具体色号由侧边栏按钮的图标与文案承担）。
 - **图标随主题自动切换**：图标资源按"两版一套"命名，**文件名里的 `light` / `dark` 指图标自身的颜色，不是主题名**——所以约定是「亮色主题（浅背景）配 `_dark` 图标，暗色主题（深背景）配 `_light` 图标」。实现方式是纯 CSS：在 `generalstyle.css` 的 `:root` 与 `[data-theme="dark"]` 里成对登记变量（`--icon-nav`、`--icon-back`），组件只写 `background-image: var(--icon-nav)`，主题一变换图标立即跟着变，**不需要任何 JS**（也因此不会有首屏闪错颜色的问题）。
   > 坑：`background` 简写会把 `background-image` 一起重置。`.blog-back` 原本写的是 `background: var(--bg-glass)`，改用图标背景后必须先改成 `background-color`，再写 `background-image`。
 
@@ -352,6 +355,7 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 #### 阅读视图
 
 - `openArticle(a, mode)`：隐藏列表/筛选区/分页器，显示 `#blogReadView`，把 URL 换成 `#blog/post/<id>`，并把网页标题改成 `LongwaySite-<文章标题>`；正文由 `renderMarkdown(a.body, a.folder)` 渲染。`mode` 见 §3.2：`'push'`（用户点卡片，默认）或 `'none'`（URL 已就位：直达链接 / 前进后退）。
+- **阅读卡的不透明度是特例**：阅读视图没有单独的卡片，正文就长在 `.blog-browse` 上，而它的底色是全局 `--bg-card`（浅色 `rgba(255,255,255,.62)` / 暗色 `rgba(30,44,58,.58)`），压在花哨壁纸上会略显透。站主要求"只有这张卡提高不透明度、其他卡片不动"，所以 `lib/css/site/blog.css` 里用 `.blog-layout.is-reading .blog-browse{background:rgba(255,255,255,.9)}`、`[data-theme="dark"] .blog-layout.is-reading .blog-browse{background:rgba(22,33,43,.9)}` 精准覆盖：`.is-reading` 由 `setReadingLayout()` 开关，列表态、筛选卡、历史版本等其他卡片完全不受影响。
 - 元信息一行：**撰写时间：** → 主题胶囊 …… 最右侧是 **作者：** 与 **修改时间：**（`.blog-read-byline` 用 `margin-left:auto` 推到最右）。三项都是「标签：值」结构（`.meta-label` + `.meta-value`）：标签小字灰、值正常色。
   > **窄屏必须允许这组换行**（修过的 bug）：byline 若保持 `nowrap`，"作者：… 修改时间：2026年11月21日" 会整块顶出卡片，页面能向右滑（320px 实测溢出 25~100px）。现在的做法：`.blog-read-meta` / `.blog-read-byline` 都加 `min-width: 0`，byline 允许 `flex-wrap`，作者名与日期再用 `overflow-wrap: anywhere` 兜底；≤600px 时整组单独占一行。
   > **修改时间只在确实存在修改记录时才出现**：`time.txt` 只有一行（没有修改行）时，这项整块不渲染（`editTimes.length === 0` 就跳过）。
@@ -424,6 +428,7 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 - 希腊字母（`\alpha` … `\Omega`）、关系与运算（`\times \cdot \pm \le \ge \ne \approx \lor \land \neg \oplus \odot \leftrightarrow \rightarrow \leftarrow \dots`）、`\infty`、`\sum \prod \int` 等常用符号；直接写 Unicode 数学符号（`⊕`、`⋅`、`≤`）也可以。
 - 未实现的命令（如 `\begin{aligned}` 多行对齐、矩阵、`\overbrace`）会原样显示命令名，不会报错；公式里的中文请用 `\text{…}` 包住。
 - 渲染结果是 `<span class="md-math">` 组成的 HTML（不是图片），复制正文拿到的仍是原公式文字；块级公式外层是 `.md-math-display`，超宽时自己横向滚动，不撑破卡片。行内公式紧贴中文时，`$` 前面是字母/数字/下划线则不解析（避免把价格 `$5` 当成公式），需要时在 `$` 前留空格或用 `\$` 转义。
+- 上划线 / 下划线（`.mm-bar` / `.mm-underline`）用伪元素画线，**不要改回 `text-decoration`**：`text-decoration` 会传播到上下标，`vertical-align` 把下标压低后线也跟着错位，`\overline{I_6}` 的横线会画到下标上（2026-12-05 修过的 bug）。`\vec/\hat/\tilde` 同样用伪元素字形并按 `line-height: 1` 收紧，避免行高把标记抬高。
 
 **与旧渲染器相比的行为变化**（改文章时值得知道）：
 
@@ -443,6 +448,26 @@ loadArticles(needLoad)：有界并发（CONCURRENCY = 4）逐篇 loadArticle()
 - token 词表与变量对照写在 `lib/css/render/markdown/md_codestyle.css` 的文件头；颜色全走 `--code-*` 变量（`:root` = Light+，`[data-theme="dark"]` = Dark+），规则限定在 `.md-code` 内，不会污染正文其它代码。
 - **代码字体统一为 JetBrains Mono**：`lib/fonts/JetBrainsMono[wght].ttf` 是**变量字体**（一个文件覆盖 100~900 字重），由 `generalstyle.css` 的 `@font-face` 登记——文件名带方括号，`url()` 里必须写成 `%5B` / `%5D`，否则会被当成 CSS 语法。围栏代码块、行内代码、代码块标题栏的语言名都走它，回退链保留系统等宽字体；`blog.css` 负责正文里的引用，404 卡片里的代码在 `generalstyle.css` 的 `.nf-card code` / `.nf-card pre` 里引用。
 - **加一门新语言三步走**：① 在 `lib/js/render/markdown/md_highlight.js` 里写 tokenizer 并 `register('go', { aliases: […], tokenize })`；② 别名写进 `aliases`（大小写自动归一）；③ 需要单独配色就在 `lib/css/render/markdown/md_codestyle.css` 里加 `.md-code[data-lang="go"] …`。**渲染器与 `blog.js` 一行都不用动**。
+
+**阅读区配色（`lib/css/site/blog.css`，历史日志在 `lib/css/site/history.css` 同步）**：
+
+| 元素 | 亮色 | 暗色 |
+|---|---|---|
+| 引用块 | `rgba(15,23,42,.07)` | `rgba(255,255,255,.075)` |
+| 行内代码 | `rgba(15,23,42,.06)` | `rgba(255,255,255,.07)` |
+| 裸 `<pre>` | `rgba(15,23,42,.05)` | `rgba(255,255,255,.05)` |
+| `.md-code` 底 | `rgba(15,23,42,.05)` | `rgba(255,255,255,.05)` |
+| `.md-code-bar` 标题栏 | `rgba(2,178,219,.3)` | `rgba(34,211,238,.24)` |
+| `.md-table-wrap` | `rgba(15,23,42,.04)` | `rgba(255,255,255,.035)` |
+| `thead th` | `rgba(15,23,42,.08)` | `rgba(255,255,255,.08)` |
+| 表体奇数行 | `rgba(6,182,212,.045)` | `rgba(103,232,249,.05)` |
+| 表体偶数行 | `rgba(6,182,212,.11)` | `rgba(103,232,249,.11)` |
+
+- 以上都是叠在阅读卡（`.blog-browse`）上的半透明色，目的是让代码 / 引用 / 表格从正文里"沉下去"；标题栏用比代码底更饱和的浅蓝，语言名才看得清。
+- **表格是直角**（`.md-table-wrap` 的 `border-radius: 0`）。灰底只给整张表一层，表头加深一档，表体用**主题色隔行**（青色调，奇数行很浅、偶数行更明显）把相邻行区分开，不做圆角块。
+- **暗色下代码块只叠一层灰**：`[data-theme="dark"] .md-code > pre` 与 `.blog-read-content pre code` 都 `background: none`，避免行内代码的灰底漏进 `<pre>`，在代码文字下画出一个个圆角小方块（这是 2026-12-05 修过的 bug）。
+- 语言名颜色按语言区分（`.md-code[data-lang="…"] .md-code-lang`，其余语言保持 `--text-secondary`）：`c` `#005a9e` / 暗 `#569cd6`；`python` `#795e26` / 暗 `#dcdcaa`；`asm` `#6f42c1` / 暗 `#c586c0`；`shell` `#1a7f37` / 暗 `#89d185`。
+- **原始 `<table>` 兜底**：GFM 表格自带 `.md-table-wrap`，但正文里手写的 `<table>` 不会。`blog.js` / `history.js` 在渲染完正文后调用 `wrapLooseTables(root)`，把没被包住的表补一层 `.md-table-wrap`（导出滚动、统一底色、直角），避免手写表格按裸行样式露出卡片的旧透明度。
 
 **安全模型（原始 HTML）**：白名单在渲染器里，规则与旧版一致：
 
@@ -581,6 +606,18 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 - **博客 md 与通用 md 的唯一区别**是目录结构与是否带时间信息：前者要有 tag/time 才能进列表、参与「按 `time.txt` 最新编辑时间增量重载」；后者只是一个 md 文件，读进来就渲染，没有作者/时间/封面等概念。
 - 四种方式共用同一套 Markdown 渲染器与高亮器，所以代码块（含「已复制！」反馈）、表格、`<details>`、任务列表在四处表现一致。
 - 哪种方式都不要在页面里硬编码内容：数据一律放 `lib/documents/` 下，由运行时 `fetch()` 读取——这正是「加文件就上线」的基础。
+- 四种方式**都不负责**首屏加载遮罩（§4.11）：遮罩**只等字体**（两个 `@font-face`），文章 / 历史 / 404 的数据都在后台自己加载，不参与遮罩进度。
+
+### 4.11 进入页面的加载遮罩（`lib/js/site/loading.js` + `lib/css/site/loading.css`）
+
+每次**整页进入或刷新**（不是 SPA 切标签）时，先出现一张居顶的加载卡片：等字体加载完、背景整体模糊、右上角随时可关。**与当前打开哪个标签无关**——不管落在 `#home` 还是 `#blog/post/<id>`，遮罩都只等两套字体，不等文章 / 版本清单 / 404 说明卡。
+
+- **DOM 与加载顺序**：`index.html` 的 `<body>` 开头、`#nfBg` 之后就是 `#pageLoading`（`.page-loading` > `.page-loading-card` > 关闭按钮 + 标题 + `.blog-progress` + 文案），紧接着同步执行 `loading.js`。这样它会在主脚本之前注册任务；`<head>` 里另有两条 `<link rel="preload" as="font">`（余繁离形体、JetBrains Mono）让字体请求尽早发出。SPA 切标签不会再次弹出。
+- **任务模型**：`PageLoader.task(id, weight, label)` / `progress(id, frac, label)` / `complete(id, label)` / `fail()` 仍然保留，但**只登记两个字体任务**（余繁离形体、JetBrains Mono，各权重 2）；`progress()` / `complete()` 对没登记过的 id 直接 return，所以其它模块即使调用也不会改动进度。总进度 = Σ(权重 × frac) / Σ权重。
+- **超时**：`document.fonts.load()` 单字体最多等 6 秒（`FONT_TIMEOUT`）；任何异常都有 15 秒兜底（`GLOBAL_TIMEOUT`）强制收尾。两个都完成 → 100% + 「加载完成」→ 280ms 后淡出、300ms 后 `hidden` 并从 `<body>` 移除 `is-page-loading`（该 class 负责锁滚动）。
+- **文案**：初始「正在加载字体…」→ 分别报「正在加载字体：余繁离形体…」「正在加载字体：JetBrains Mono…」→「字体就绪」→「加载完成」；单个字体失败显示「字体加载失败，已跳过」并继续，不阻塞页面。
+- **关闭按钮 / Esc**：只隐藏遮罩，不取消字体加载（后续上报因 `closed` 自动 no-op），文案与进度停在当时的位置；关闭图标是 `--icon-close`（`close_dark.png` / `close_light.png` 按主题切换），32×32 玻璃底按钮（`var(--bg-glass)` + `var(--border-color)` 描边 + `backdrop-filter`，与阅读视图 `.blog-back` 同一套做法）固定在卡片右上角，hover 时描边变主题色并出现青色投影。
+- **样式**：`.page-loading{position:fixed; inset:0; z-index:200; display:flex; justify-content:center; align-items:flex-start; background:rgba(8,16,24,.18); backdrop-filter:blur(10px) saturate(115%)}`（暗色底 `rgba(2,8,14,.34)`）；卡片 `width:min(92vw,430px)`，`margin-top:clamp(1.2rem,9vh,6rem)` 让它"居顶"而不是居中，`background:var(--bg-card)` + `blur(16px)` + 圆角 16px；进度条直接复用博客的 `.blog-progress` / `.blog-progress-bar`（同一套配色与高度），只把 `max-width` 放开成 100%。`z-index:200` 高于侧边栏按钮（60）与阅读浮动按钮（45/46）。
 
 ---
 
@@ -594,6 +631,11 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 | `LongwaySiteHistoryV1` | localStorage | 历史版本清单缓存（RELEASE 的大版本与各中版本、当前选中大版本索引、BETA） | 进入历史页先渲染，再静默重取清单 |
 | `LongwaySiteHistoryDocsV1` | localStorage | 版本日志 `content.md` 原文缓存（最多 24 篇） | 打开日志先渲染缓存，再 fetch 比对；超出上限按使用顺序淘汰 |
 | `LongwaySiteThanks` | localStorage | 致谢名单行数组 | 同上 |
+
+设置页「关于缓存」卡片给了两个清理入口（`index.html` 内联脚本）：
+
+- **清除所有缓存**：`localStorage.clear()` 后 `location.reload()`。重载完成后，当前页会按需重新写入自己的缓存（例如设置页会重新缓存致谢、主题如果原本是手动固定的则已一并清掉、回到 `auto`），所以清完立刻查看可能又出现 `LongwaySiteThanks` 之类的键，属正常现象。
+- **清除博客缓存**：只删 `LongwaySiteBlogV1`，不动历史版本、主题、侧边栏与致谢；下次进入博客会重新拉清单并逐篇比对 `latest`。
 
 > 调样式或改数据格式后若看不到变化，先清一次 `localStorage`（缓存优先策略会让旧数据继续显示）。`BlogModule.refresh()`（`window.BlogModule` 上）可强制重取文章数据。
 > 文章内容改了却看不到更新时，先检查 `info/time.txt` 的**最后一行（最新编辑时间）**有没有跟着改——缓存就是靠它判断"这篇变了没有"的。
@@ -633,6 +675,12 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 | 改历史版本日志 / 增加版本 | 日志正文：`lib/documents/archive/historylist/RELEASE/<大版本>/<中版本>/content.md`；清单不要再手改——双击 `RELEASE/update_list.bat` 按文件夹重建（新的在上）；BETA 只有 `BETA/content.md` 一份 |
 | 改历史版本页外观（卡片、大版本号字体、日志视图） | `lib/css/site/history.css`；逻辑在 `lib/js/site/history.js`（`BASE` 路径、大版本切换状态、`logPaths()`） |
 | 改文章卡片高度上限 / 标题描述行数 | `lib/css/site/blog.css` 的 `.blog-item`（`min-height:112px` / `max-height:190px`）、`.blog-item-cover`（`aspect-ratio:4/5`、`width: clamp(76px,4.8vw,96px)`、`border:1px solid var(--cyan-500)`）、`.blog-item-title-text`（`-webkit-line-clamp:2`）、`.blog-item-desc`（`-webkit-line-clamp:2`）；手机规则在同文件的 `@media (max-width:820px)` 里（`min-height:84px`、标题 1 行、描述 2 行、封面 `clamp(56px,13vw,72px)`） |
+| 改阅读区代码 / 引用 / 表格底色 | `lib/css/site/blog.css`（历史日志同步改 `lib/css/site/history.css`）；色值表见 §4.5「阅读区配色」 |
+| 改代码块标题栏颜色（更鲜艳 / 更淡） | `lib/css/site/blog.css` 的 `.md-code .md-code-bar`（亮 `rgba(2,178,219,.3)` / 暗 `rgba(34,211,238,.24)`，历史同步 `.history-read-content .md-code .md-code-bar`） |
+| 改表格隔行色 | `lib/css/site/blog.css` 的 `.blog-read-content tbody tr:nth-child(odd|even)`（主题色：亮 `.045` / `.11`，暗 `.05` / `.11`；历史同步 `.history-read-content …`） |
+| 改设置页的缓存清理入口 | `index.html` 设置页的「关于缓存」卡片（`#settingsClearAll` / `#settingsClearBlog`）与其后的内联脚本（`localStorage.clear()` 后刷新 / 只删 `LongwaySiteBlogV1`） |
+| 改代码块语言名颜色 | `lib/css/render/markdown/md_codestyle.css` 末尾的 `.md-code[data-lang="…"] .md-code-lang`（c / python / asm / shell 各一组，其余语言仍用 `--text-secondary`） |
+| 改文章标签胶囊的位置 / 省略方式 | `lib/css/site/blog.css` 的 `.blog-item-tag`（普通流、`margin-top:auto` 靠右下）与 `.blog-item-tag .blog-tag`（`max-width:100%; overflow:hidden; text-overflow:ellipsis`） |
 | 改复制按钮的反馈文案 / 时长 | 文案在 `lib/css/site/blog.css` 的 `.md-code-copy.is-copied::after`（当前「已复制！」），复位时长在 `lib/js/site/blog.js` 的 `done()` 里（`1600ms`） |
 | 改历史版本 / 致谢内容 | 历史版本：见上一行；致谢：`lib/documents/archive/thanks/致谢名单.txt`（纯文本，一行一条） |
 | 加一个新标签页 | 四处同步：`index.html` 侧边栏加 `.tab`（`data-tab="x"`）与 `<section id="tab-x">`、把 `#x` 加进 `VALID_TAGS`、在 `renderTab()` 里按需加载数据 |
@@ -641,6 +689,9 @@ LongwayHtml.mount('#slot', { url: 'lib/documents/home/intro.html' });
 | 让某处卡片改用 .md 内容 | `window.LongwayMarkdown.render(text, { html: false, sanitize: true })`（与正文同一渲染器，块级语法全可用、原始 HTML 转义）；`el.innerHTML = …` 即可（404 说明卡片就是这么用的，卡片外观在 `generalstyle.css` 的 `.nf-card`） |
 | 让卡片显示 HTML 片段（个人介绍等） | `window.LongwayHtml`：元素写 `data-lg-html data-lg-src="…"`（或 `data-lg-template`）自动挂载；也可手动 `LongwayHtml.mount('#slot', { url })`。基础排版在 `lib/css/render/html/html.css`（详见 §4.9） |
 | 改卡片内 HTML 的放行范围 | `lib/js/render/html/html.js` 的 `ALLOWED_TAGS` / `ALLOWED_ATTRS` / `DROP_TAGS`（不要动 `markdown.js` 的那套，它服务文章正文） |
+| 改加载遮罩（只等字体） | `lib/js/site/loading.js`（`FONT_TIMEOUT` / `GLOBAL_TIMEOUT`、各阶段的 `label`、关闭与 Esc）；外观在 `lib/css/site/loading.css`。数据加载**不参与**遮罩进度 |
+| 改阅读视图卡片的不透明度 | `lib/css/site/blog.css` 的 `.blog-layout.is-reading .blog-browse`（亮色一条、暗色一条；只此一张卡是特例） |
+| 换加载遮罩的关闭图标 | 放两版 `lib/icons/close_light.png` / `close_dark.png`，改 `generalstyle.css` 的 `--icon-close`（`loading.css` 只负责按钮尺寸与位置） |
 | 清掉本地缓存看真实效果 | 浏览器开发者工具 → Application → Local Storage（键名见第五节） |
 
 ---
@@ -731,6 +782,7 @@ node -e "const h=require('http'),f=require('fs'),p=require('path');h.createServe
 **卡片高度由右侧文字决定**：`.blog-item` 有 `min-height: 112px`（桌面下限）与 `max-height: 190px`；标题最多 2 行、描述最多 2 行（`-webkit-line-clamp`，超出省略），文字多了卡片自然长高、到 190px 封顶，文字少的卡片停在 112px。所以大屏上一屏能放下的文章更多，也不会出现又高又空的卡片（实测宽屏卡片 113–133px、封面 76–92px 宽）。
 
 - 手机（≤820px）：`min-height: 84px`，标题强制 1 行省略号、描述 2 行；封面宽度改 `clamp(56px, 13vw, 72px)`，即约 56–72px 宽、70–90px 高。
+- **标签胶囊走普通流，不再压描述**：`.blog-item-tag` 是 `.blog-item-meta` 的最后一个 flex 子项（`display:flex; justify-content:flex-end; margin-top:auto; padding-top:0.35rem; max-width:100%`），描述不再为它预留右侧空间；胶囊本身 `max-width:100%; overflow:hidden; text-overflow:ellipsis`，主题名太长就显示省略号，窄屏下也不会盖住描述文字（实测 320/360/414px 无重叠）。
 - **封面宽度别写成百分比**：封面在 `auto` 宽的 grid 轨道里，百分比没有确定基准，浏览器会直接掉到 `clamp()` 下限（实测写 12% 时任何宽度都只有 88px）。用 `vw` 才能跟着屏幕/卡片一起长。也别把卡片改回 flex——flex 子项被 `stretch` 拉伸的高度不算 definite，`aspect-ratio` 会把封面宽度算成 0。
 - 卡片的宽高都可以随手量：`#blogCardList .blog-item`、`.blog-item-cover`、`.blog-item-cover img`。
 

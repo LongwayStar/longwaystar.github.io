@@ -32,6 +32,7 @@
     --icon-copy: url('../../icons/copy_dark.png');              /* 复制代码 */
     --icon-pageswitch: url('../../icons/pageswitch_dark.png');  /* 历史版本：切换大版本（右箭头） */
     --icon-foldmenu: url('../../icons/foldmenu_dark.png');      /* 文章导航：折叠/展开目录组（右箭头） */
+    --icon-close: url('../../icons/close_dark.png');            /* 页面加载遮罩：关闭 */
 }
 [data-theme="dark"] {
     --bg-body: #121e2a;
@@ -51,6 +52,7 @@
     --icon-copy: url('../../icons/copy_light.png');
     --icon-pageswitch: url('../../icons/pageswitch_light.png');
     --icon-foldmenu: url('../../icons/foldmenu_light.png');
+    --icon-close: url('../../icons/close_light.png');
 }
 * {
     margin: 0;

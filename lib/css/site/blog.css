@@ -303,20 +303,21 @@
     overflow: hidden;
     text-overflow: ellipsis;
     margin-top: 0.3rem;
-    /* 为右下角的主题胶囊留出通道：胶囊是绝对定位的，描述文字若铺满整行
-       就会被它压住（两行都会被这条留白挡住，因此不会再重叠） */
-    padding-right: 5rem;
-    box-sizing: border-box;
 }
-/* 右下角主题胶囊 */
+/* 右下角主题胶囊：放在 meta 的普通流里、靠底部对齐，
+   不再绝对定位压住描述；主题名过长时用省略号收尾 */
 .blog-item-tag {
-    position: absolute;
-    right: 0.9rem;
-    bottom: 0.6rem;
     display: flex;
     justify-content: flex-end;
-    /* 兜底：主题名特别长时省略号收尾，不让它越过留白盖住文字 */
-    max-width: 55%;
+    align-self: flex-end;
+    max-width: 100%;
+    margin-top: auto;
+    padding-top: 0.35rem;
+}
+.blog-item-tag .blog-tag {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* 作者名可点击（与主题胶囊一样，点了就按该作者筛选） */
@@ -486,6 +487,15 @@
     display: none;
     position: relative;
     padding-top: 0.4rem;
+}
+/* 阅读态：文章所在的整张卡片提高不透明度，让正文在花哨壁纸上也清晰。
+   站主要求只有这张卡是特例——列表态（未加 is-reading）保持原来的透明度，
+   历史版本等其他卡片也不受影响。 */
+.blog-layout.is-reading .blog-browse {
+    background: rgba(255, 255, 255, 0.9);
+}
+[data-theme="dark"] .blog-layout.is-reading .blog-browse {
+    background: rgba(22, 33, 43, 0.9);
 }
 .blog-back {
     position: absolute;
@@ -998,30 +1008,50 @@
     margin: 0.8em 0;
     padding: 0.4em 1em;
     border-left: 3px solid var(--cyan-500);
-    background: var(--bg-glass);
+    /* 引用块用中性灰底，和正文区分开（不抢代码块的视觉层级） */
+    background: rgba(15, 23, 42, 0.07);
     border-radius: 0 8px 8px 0;
     color: var(--text-secondary);
+}
+[data-theme="dark"] .blog-read-content blockquote {
+    background: rgba(255, 255, 255, 0.075);
 }
 /* 列表项内部的引用：贴着所属项目，层级缩进由 li 本身提供 */
 .blog-read-content li > blockquote {
     margin: 0.45em 0;
 }
 .blog-read-content code {
-    background: var(--bg-glass);
+    /* 行内代码：浅灰底，与引用块同一套中性色 */
+    background: rgba(15, 23, 42, 0.06);
     padding: 0.15em 0.4em;
     border-radius: 5px;
     font-size: 0.9em;
 }
+[data-theme="dark"] .blog-read-content code {
+    background: rgba(255, 255, 255, 0.07);
+}
 .blog-read-content pre {
-    background: var(--bg-glass);
+    /* 正文里裸写的 <pre>（不走围栏渲染）也给同样的灰底 */
+    background: rgba(15, 23, 42, 0.05);
     padding: 0.9em 1em;
     border-radius: 10px;
     overflow-x: auto;
     margin: 0.8em 0;
 }
+[data-theme="dark"] .blog-read-content pre {
+    background: rgba(255, 255, 255, 0.05);
+}
+/* 代码卡片里的 pre 不再叠第二层灰：整个 .md-code 已经有一层 */
+[data-theme="dark"] .md-code > pre {
+    background: transparent;
+}
 .blog-read-content pre code {
     background: none;
     padding: 0;
+}
+/* 暗色下行内代码的底不能漏进代码块（属性选择器比 pre code 更特指，会盖掉 background:none） */
+[data-theme="dark"] .blog-read-content pre code {
+    background: none;
 }
 /* ---------- 代码字体：JetBrains Mono ----------
    @font-face 登记在 generalstyle.css（变量字体，一个文件覆盖 100~900）。
@@ -1038,7 +1068,11 @@
     border: 1px solid var(--border-color);
     border-radius: 12px;
     overflow: hidden;                 /* 让标题栏与代码块拼成一块圆角卡片 */
-    background: var(--bg-glass);
+    /* 代码块整体用中性灰底，和阅读卡的白底拉开层次 */
+    background: rgba(15, 23, 42, 0.05);
+}
+[data-theme="dark"] .md-code {
+    background: rgba(255, 255, 255, 0.05);
 }
 .md-code .md-code-bar {
     display: flex;
@@ -1046,11 +1080,12 @@
     justify-content: space-between;
     gap: 0.6rem;
     padding: 0.3rem 0.55rem 0.3rem 0.8rem;
-    background: rgba(6, 182, 212, 0.08);
+    /* 标题栏比代码区更深一档，语言名与复制按钮更清楚；颜色比卡片更鲜艳 */
+    background: rgba(2, 178, 219, 0.3);
     border-bottom: 1px solid var(--border-color);
 }
 [data-theme="dark"] .md-code .md-code-bar {
-    background: rgba(103, 232, 249, 0.08);
+    background: rgba(34, 211, 238, 0.24);
 }
 .md-code .md-code-lang {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
@@ -1212,12 +1247,24 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     margin: 1em 0;
+    /* 表格自身给一层实一点的底，避免透出卡片 / 壁纸显得脏 */
+    background: rgba(15, 23, 42, 0.04);
+    border-radius: 0;
 }
+[data-theme="dark"] .blog-read-content .md-table-wrap {
+    background: rgba(255, 255, 255, 0.035);
+}
+/* 兜底：万一有没被 .md-table-wrap 包住的表格（原始 HTML 表格），
+   也让它自己带底色、不按阅读卡透明度显示 */
 .blog-read-content table {
     border-collapse: collapse;
     width: 100%;
     font-size: 0.93rem;
     line-height: 1.6;
+    background: rgba(15, 23, 42, 0.02);
+}
+[data-theme="dark"] .blog-read-content table {
+    background: rgba(255, 255, 255, 0.02);
 }
 .blog-read-content th,
 .blog-read-content td {
@@ -1230,16 +1277,25 @@
     overflow-wrap: anywhere;
 }
 .blog-read-content thead th {
-    background: var(--bg-glass);
+    background: rgba(15, 23, 42, 0.08);
     color: var(--text-primary);
     font-weight: 600;
     white-space: nowrap;
 }
+[data-theme="dark"] .blog-read-content thead th {
+    background: rgba(255, 255, 255, 0.08);
+}
+.blog-read-content tbody tr:nth-child(odd) {
+    background: rgba(6, 182, 212, 0.045);
+}
 .blog-read-content tbody tr:nth-child(even) {
-    background: rgba(6, 182, 212, 0.05);
+    background: rgba(6, 182, 212, 0.11);
+}
+[data-theme="dark"] .blog-read-content tbody tr:nth-child(odd) {
+    background: rgba(103, 232, 249, 0.05);
 }
 [data-theme="dark"] .blog-read-content tbody tr:nth-child(even) {
-    background: rgba(103, 232, 249, 0.06);
+    background: rgba(103, 232, 249, 0.11);
 }
 
 /* ---------- 响应式：手机端筛选区移到底部 ---------- */
